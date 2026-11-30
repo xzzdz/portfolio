@@ -103,8 +103,8 @@ export const projects: Project[] = [
     name: "Chaoperty Web Admin",
     tagline: { th: "ระบบหลังบ้านบริหารพื้นที่เช่า สำหรับตลาด มอลล์ และอาคาร", en: "The back office for rental spaces — markets, malls and buildings" },
     summary: {
-      th: "เว็บแอปพลิเคชัน Flutter Web ที่สาขาใช้บริหารพื้นที่เช่าครบวงจร : ผังพื้นที่ สัญญา ตั้งหนี้/วางบิล รับชำระและตรวจสอบสลิป มิเตอร์ รายงาน และสิทธิ์ผู้ใช้ — ส่วนที่ผมดูแลคือฝั่งหน้าบ้าน : ระบบรับชำระแบบใหม่ หน้าตรวจสอบการชำระเงินที่เช็คสลิปอัตโนมัติ รายงาน Excel เอกสาร/สัญญา PDF และแม่แบบเอกสาร",
-      en: "A Flutter Web application branches use to run rental spaces end to end: floor plans, contracts, billing, payments and slip verification, meters, reports and user permissions. My part is the front end: the new payment flow, the payment-verification page with automatic slip checks, Excel reports, document/contract PDFs and document templates.",
+      th: "เว็บแอปพลิเคชัน Flutter Web ที่สาขาใช้บริหารพื้นที่เช่าครบวงจร : ผังพื้นที่ สัญญา ตั้งหนี้/วางบิล รับชำระและตรวจสอบสลิป มิเตอร์ รายงาน และสิทธิ์ผู้ใช้ — ส่วนที่ผมดูแลคือฝั่งหน้าบ้าน : ระบบรับชำระแบบใหม่ หน้าตรวจสอบการชำระเงินที่เช็คสลิปอัตโนมัติ ตารางเช่าตามช่วงเวลา รายงาน Excel เอกสาร/สัญญา PDF และแม่แบบเอกสาร",
+      en: "A Flutter Web application branches use to run rental spaces end to end: floor plans, contracts, billing, payments and slip verification, meters, reports and user permissions. My part is the front end: the new payment flow, the payment-verification page with automatic slip checks, the rental timeline, Excel reports, document/contract PDFs and document templates.",
     },
     role: { th: "นักพัฒนาหน้าบ้าน — ฟีเจอร์ใหม่ รายงาน เอกสาร และซัพพอร์ตลูกค้า", en: "Front-end developer — features, reports, documents, customer support" },
     period: { th: "2567 – ปัจจุบัน", en: "2024 – present" },
@@ -123,6 +123,8 @@ export const projects: Project[] = [
       },
     ],
     contributions: [
+      { th: "มุมมอง \"ตารางเช่าตามช่วงเวลา\" (ล่าสุด, พ.ย. 2569) : ล็อกทั้งโซน × ทุกวัน แบบรายสัปดาห์/หลายวัน/รายเดือน กรองวันที่ขาย แผงรายละเอียดที่ทำสัญญา เสนอราคา หรือแชร์พื้นที่ต่อได้จากช่องที่กด และเส้นสายต่อสัญญาแบบ git — วางโครงสร้าง MVVM และเขียนเทสต์ 89 เคส", en: "The “Rental timeline” view (latest, Nov 2026): every stall in a zone against every day — weekly, custom range or monthly — with a selling-day filter, a detail panel to contract, quote or share space straight from the clicked cell, and git-style renewal chains. MVVM structure and 89 tests" },
+      { th: "งาน UI ในรอบเดียวกัน : เขียนแถบเมนูซ้ายใหม่ให้ไฮไลต์เลื่อนตามและย่อเหลือไอคอนได้, เปลี่ยนหน้าเป็นจังหวะไม่ให้หน้าที่ build หนักไปชนแอนิเมชัน, รายงานเลือกได้หลายโซนพร้อมปุ่มค้นหาที่บอกว่ายังขาดอะไร (#239) และขยายช่วงแจ้งยกเลิกล่วงหน้าเป็น 90 วันหลังหมดสัญญา (#237)", en: "UI work in the same release: a rewritten sidebar whose highlight glides and folds into an icon rail, page switches timed so heavy page builds don't collide with the animation, multi-zone reports with a Search button that says what's missing (#239), and a scheduled-cancellation window of 90 days past the contract end (#237)" },
       { th: "หน้ารับชำระแบบใหม่ (Payment Intents) : บิลจัดกลุ่มตามผู้เช่า → ธนาคาร, ออก QR พร้อมนับถอยหลังและต่ออายุ, แนบสลิป, ตัวช่วยคำนวณ VAT / หัก ณ ที่จ่าย 3 โหมด และเลือกวันที่รับชำระเองหรืออิงตามสลิป", en: "New payment screen (Payment Intents): invoices grouped by tenant → bank, QR with countdown and renewal, slip upload, a 3-mode VAT / withholding-tax calculator, and a paid date that's either picked or taken from the slip" },
       { th: "หน้า \"ตรวจสอบการชำระเงิน\" (ตรวจสลิปอัตโนมัติ) : อัปโหลด Bank Statement ตามรูปแบบไฟล์ของแต่ละธนาคาร ระบบจับคู่สลิปกับรายการเดินบัญชีพร้อมคะแนนความมั่นใจ ดูสลิปแบบซูม/หมุน และอนุมัติหรือปฏิเสธทีละหลายรายการ", en: "“Payment verification” page (automatic slip checks): upload a bank statement in each bank's file format, let the system match slips to bank transactions with a confidence score, zoom/rotate the slip, and approve or reject in bulk" },
       { th: "รายงาน Excel : รายรับ / ประจำวัน / ความเคลื่อนไหวธนาคาร พร้อมชีตสรุป 3 ชีต (ตามรายการ, ตามบัญชีรับเงิน, ตามผู้ทำรายการ) แถวรวมเป็นสูตร =SUM และหน้า \"เรียกดู\" บนเว็บที่ใช้สูตรเดียวกับไฟล์", en: "Excel reports: income, daily and bank-movement reports with three summary sheets (by item, by receiving account, by operator), =SUM formula totals, and an on-screen “View” dialog that uses the same formulas as the file" },
@@ -138,7 +140,7 @@ export const projects: Project[] = [
       { icon: "FileSpreadsheet", title: { th: "รายงาน Excel", en: "Excel reports" }, text: { th: "ส่งออกพร้อมชีตสรุปและสูตรรวม ตัวเลขตรงกับหน้าเรียกดูบนเว็บ", en: "Exports with summary sheets and formula totals that match the on-screen view" } },
       { icon: "FileText", title: { th: "เอกสาร & สัญญา PDF", en: "Documents & contracts" }, text: { th: "ใบวางบิล/ใบเสร็จ/ใบกำกับภาษี และสัญญาเช่า เลือกหัวกระดาษตามสาขา รวมภาษาลาว", en: "Invoices, receipts, tax invoices and lease contracts with per-branch letterheads, including Lao" } },
       { icon: "LayoutDashboard", title: { th: "ภาพรวม & ผังพื้นที่", en: "Dashboard & floor plans" }, text: { th: "รายรับ Cash/Bank ค้างชำระ อัตราการเช่า และผังทั้งตลาดสีตามสถานะสัญญา", en: "Cash/bank income, outstanding, occupancy, and a market-wide plan colored by contract status" } },
-      { icon: "ShieldCheck", title: { th: "สิทธิ์ผู้ใช้งาน", en: "User permissions" }, text: { th: "กำหนดเมนูที่แต่ละผู้ใช้เข้าถึงได้ และดูผู้ใช้งานขณะนี้", en: "Per-user menu permissions and a live online-users list" } },
+      { icon: "CalendarRange", title: { th: "ตารางเช่าตามช่วงเวลา", en: "Rental timeline" }, text: { th: "ล็อกทั้งโซน × ทุกวัน ใครขายวันไหน ว่างวันไหน แล้วทำสัญญาหรือแชร์พื้นที่ต่อจากช่องที่กดได้เลย", en: "Every stall × every day: who sells when, what's free, and contract or share space right from the cell" } },
     ],
     highlights: [
       {
@@ -167,8 +169,9 @@ export const projects: Project[] = [
       { th: "เมนู \"ตรวจสอบการชำระเงิน\" : เปิดสลิปที่ขึ้น \"ต้องตรวจสอบ\" ดูผลตรวจรายข้อ แล้วลองซูม/หมุนสลิป", en: "“Payment verification”: open a slip marked “Needs inspection”, read the per-check results, then zoom/rotate the slip" },
       { th: "กด \"อัปโหลด Statement\" แล้วเลือกไฟล์ .xlsx / .csv — สลิปที่รอจับคู่จะขึ้น \"ตรงกันยืนยันแล้ว\"", en: "Hit “Upload statement” and choose an .xlsx / .csv file — slips waiting for a match turn “Verified”" },
       { th: "ติ๊กรายการที่ตรงกัน → \"อนุมัติที่เลือก\" ใบเสร็จออกทันที", en: "Tick the verified rows → “Approve selected” and the receipts are issued" },
+      { th: "พื้นที่เช่า → \"ตารางเช่าตามช่วงเวลา\" : เลือกวันที่ขาย \"เฉพาะวันพุธ\" แล้วกดช่องว่างเพื่อทำสัญญา", en: "Rental areas → “Rental timeline”: set selling days to “Wednesdays only”, then click a free cell to make a contract" },
       { th: "พื้นที่เช่า : แตะล็อกบนผัง → \"รับชำระ\" → เลือกพร้อมเพย์ → สร้าง QR", en: "Rental areas: tap a stall → “Receive payment” → PromptPay → create QR" },
-      { th: "รายงาน : เลือกรายงานแล้วกด \"ส่งออก Excel\"", en: "Reports: pick one and “Export Excel”" },
+      { th: "รายงาน : เลือกหลายโซนแล้วกด \"ค้นหา\" → \"ส่งออก Excel\" (ล้างช่องโซนแล้วปุ่มค้นหาจะบอกว่ายังขาดอะไร)", en: "Reports: pick several zones, “Search”, then “Export Excel” (clear the zones and Search tells you what's missing)" },
     ],
   },
 ];

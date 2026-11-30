@@ -7,8 +7,9 @@
 | หน้าแรก | `/th` · `/en` (หน้า `/` ส่งต่อตามภาษาเบราว์เซอร์) |
 | เคสสตัดี้ Handheld | `/th/projects/chaoperty-handheld` |
 | เคสสตัดี้ Web Admin | `/th/projects/chaoperty-web-admin` |
+| เจาะลึกฟีเจอร์ "ตารางเช่าตามช่วงเวลา" | `/th/projects/chaoperty-web-admin/rental-timeline` |
 | เดโม่สองระบบคู่กัน | `/th/demo` |
-| เดโม่เต็มจอ | `/th/demo/handheld` · `/th/demo/web-admin` |
+| เดโม่เต็มจอ | `/th/demo/handheld` · `/th/demo/web-admin` (เปิดหน้า/มุมมองได้ เช่น `?page=area&view=timeline&zone=z-E`) |
 | Resume (A4) | `/th/resume` · ไฟล์ `public/resume-th.pdf`, `public/resume-en.pdf` |
 
 ## เริ่มต้น
@@ -29,6 +30,7 @@ npm run dev          # http://localhost:3000
 | `profile.ts` | ชื่อ (ไทย/อังกฤษ), อีเมล, เบอร์โทร, GitHub, โดเมนที่ deploy (`siteUrl` — ตอนนี้ `https://kittikorn.vercel.app`) — ถ้าเว้น `siteUrl` ว่าง Resume จะไม่พิมพ์ QR/ลิงก์ผลงาน |
 | `site.ts` | ข้อความหน้าแรก, ทักษะ, ประสบการณ์ (`experience.position`), การศึกษา |
 | `projects.ts` | เนื้อหาเคสสตัดี้ทั้งสองโปรเจค |
+| `timeline.ts` | หน้าเจาะลึก "ตารางเช่าตามช่วงเวลา" (โจทย์ / วิธีแก้ / ชื่อเทสต์ / งาน UI ที่ทำในรอบเดียวกัน) |
 | `resume.ts` | เนื้อหาเวอร์ชันสั้นสำหรับ Resume หน้าเดียว |
 
 แก้เสร็จแล้วสร้างไฟล์ใหม่ (ต้องเปิด `npm run dev` ไว้ก่อน) :
@@ -65,18 +67,21 @@ src/
 │   │   └── shots/[kind]/    หน้าสำหรับถ่ายภาพประกอบ (ไม่ได้ลิงก์จากที่ไหน)
 │   └── global-not-found.tsx
 ├── content/                 ข้อความทั้งหมดของเว็บ (แก้ที่นี่)
-├── components/site/         ส่วนประกอบของหน้าเว็บ
+├── components/site/         ส่วนประกอบของหน้าเว็บ (timeline/ = ภาพประกอบ + ตัวจำลองในหน้าเจาะลึก)
 ├── components/demo/         ตัวโหลดเดโม่ (เรนเดอร์ฝั่งเบราว์เซอร์อย่างเดียว)
 └── demo/
     ├── data/                ชุดข้อมูลตลาดตัวอย่าง (ผูกวันที่กับ "วันนี้")
     ├── store.ts             zustand + localStorage — ทั้งสองเดโม่ใช้ store เดียวกัน
     ├── selectors.ts         สถานะพื้นที่ / ใบวางบิล / ค่าปรับ
+    ├── timeline.ts          ตรรกะของตารางเช่าตามช่วงเวลา (พอร์ตกติกาจาก daily_view_models.dart)
     ├── handheld/            แอป Handheld (จอ 360×720 dp ในกรอบเครื่อง + หัวพิมพ์ 58 mm)
     └── webadmin/            เว็บแอดมิน (กรอบเบราว์เซอร์ ย่อด้วย CSS zoom)
+        └── pages/timeline/  มุมมอง "ตารางเช่าตามช่วงเวลา" ในหน้าพื้นที่เช่า
 ```
 
 - เดโม่ทั้งสองตัวอ่าน/เขียน store เดียวกัน ชำระบิลบนเครื่อง Handheld แล้วยอดบนหน้าหลักของเว็บแอดมินเปลี่ยนทันที (เปิดคนละแท็บก็ซิงก์ผ่าน `storage` event)
 - ข้อมูลสร้างใหม่ทุกวันให้วันครบกำหนด/ใกล้หมดสัญญาสัมพันธ์กับวันที่เปิดดู ปุ่ม "รีเซ็ตข้อมูลเดโม่" อยู่ที่หน้า `/demo` และเมนูตั้งค่าของเว็บแอดมิน
+- ตารางเช่าตามช่วงเวลาใช้วันขายของสัญญา (`Contract.days`), พื้นที่แชร์ (`shared`), สายต่อสัญญา (`prevId` + `pastContracts`) และวันปิดพิเศษของตลาด (`market.closedDates`) — ทำสัญญาหรือแชร์พื้นที่ในตารางแล้วผังพื้นที่ หน้าผู้เช่า และเครื่อง Handheld เห็นตาม
 - ภาษาในแอป Handheld : ไทย / English / 中文 / ລາວ (`src/demo/handheld/dict.ts`, คีย์เป็นข้อความไทย) เว็บแอดมิน : ไทย / English (`src/demo/webadmin/dict.ts`)
 - QR พร้อมเพย์ประกอบตามมาตรฐาน EMVCo + CRC-16 (`src/lib/promptpay.ts`) โดยใช้เลขปลายทาง `0000000000` ซึ่งไม่ใช่บัญชีจริง
 

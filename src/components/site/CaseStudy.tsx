@@ -59,7 +59,7 @@ export function CaseStudy({ slug, locale, demo, architecture, extra }: { slug: P
             </Link>
           </div>
           {demo}
-          <ol className={cn("mt-8 grid gap-3", leaf ? "md:grid-cols-5" : "md:grid-cols-5")}>
+          <ol className="mt-8 grid gap-3 md:grid-cols-3">
             {p.tour.map((step, i) => (
               <li key={step.en} className="flex gap-3 rounded-2xl border border-line bg-white p-4 text-[14px] leading-relaxed text-ink-2">
                 <span className={cn("grid size-7 shrink-0 place-items-center rounded-full font-mono text-[12px] font-semibold text-white", leaf ? "bg-leaf-600" : "bg-sapphire-600")}>{i + 1}</span>

@@ -61,6 +61,24 @@ for (const lang of ["th", "en"]) {
   await capture(`/${lang}/shots/handheld-device`, { width: 640, height: 1200, scale: 2, selector: "[data-device-body]", file: `handheld-device${sfx}.webp`, transparent: true });
   await capture(`/${lang}/shots/handheld-screens`, { width: 1260, height: 1000, scale: 1, selector: "#shot", file: `handheld-screens${sfx}.webp`, transparent: true });
   await capture(`/${lang}/shots/webadmin`, { width: 1400, height: 1000, scale: 1.2, selector: "#shot", file: `webadmin-dashboard${sfx}.webp`, transparent: true });
+  await capture(`/${lang}/shots/webadmin-timeline`, { width: 1400, height: 1000, scale: 1.2, selector: "#shot", file: `webadmin-timeline${sfx}.webp`, transparent: true });
+  // ตารางเช่าตามช่วงเวลา + แผงขวาของล็อกแชร์ E01 วันเสาร์ (ขาย 2 ราย)
+  await capture(`/${lang}/shots/webadmin-timeline`, {
+    width: 1400,
+    height: 1000,
+    scale: 1.2,
+    selector: "#shot",
+    file: `webadmin-timeline-panel${sfx}.webp`,
+    transparent: true,
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('[data-row="E01"] [data-day]')];
+        const sat = cells.find((c) => new Date(`${c.getAttribute("data-day")}T00:00:00`).getDay() === 6) ?? cells[0];
+        sat?.click();
+      });
+      await sleep(1200);
+    },
+  });
 }
 
 // ภาพ Open Graph ใช้ภาพด้านบน — ถ่ายเป็นลำดับสุดท้าย

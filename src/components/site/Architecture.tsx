@@ -68,6 +68,21 @@ export function HandheldArchitecture({ locale }: { locale: Locale }) {
   );
 }
 
+export function TimelineArchitecture({ locale }: { locale: Locale }) {
+  return (
+    <LayerDiagram
+      locale={locale}
+      layers={[
+        { label: "View", title: "ChaoAreaDailyView", items: [{ th: "ไฟล์หลัก + part 4 ไฟล์ : หัว/ตาราง/แผงขวา/หน้าต่าง", en: "Main file + 4 parts: header / table / panel / dialogs" }, { th: "scroll, ลากเลื่อน, overlay แผงขวา, แอนิเมชัน", en: "Scrolling, drag-to-pan, overlay panel, motion" }] },
+        { label: "ViewModel", title: "DailyViewViewModel", items: [{ th: "ChangeNotifier : โซน ช่วง วันที่ขาย ตัวกรอง", en: "ChangeNotifier: zone, range, selling days, filters" }, { th: "dataKey/wantKey · เลขคำขอ · ค่าที่จำ", en: "dataKey/wantKey · request ids · remembered state" }], tone: "leaf" },
+        { label: "Model", title: "daily_view_models.dart", items: [{ th: "Dart ล้วน ไม่มี widget — เทสต์บน VM ได้", en: "Pure Dart, no widgets — tests run on the VM" }, { th: "สถานะ · วันขาย · สายต่อสัญญา · ยอด facet", en: "Status · selling days · renewal chains · facet counts" }] },
+        { label: "Service", title: "DvBackend", items: [{ th: "API จริง / ข้อมูลตัวอย่าง seed คงที่", en: "Real API / fixed-seed sample data" }, { th: "แคช 2 นาที + รวมคำขอที่ยังรอ (DvInflight)", en: "2-minute cache + merged in-flight requests (DvInflight)" }], tone: "amber" },
+      ]}
+      footer={{ title: { th: "เชื่อมต่อ", en: "Talks to" }, items: ["GC_view_area_sharedspace.php", "GC_areaAll.php", "GC_tenantlook.php", "GC_maintenance.php", "DailyAreaBridge ↔ AreaBrowseViewModel"] }}
+    />
+  );
+}
+
 export function WebAdminArchitecture({ locale }: { locale: Locale }) {
   return (
     <LayerDiagram

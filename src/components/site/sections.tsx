@@ -10,6 +10,7 @@ import { GithubIcon } from "./BrandIcons";
 import { CopyButton } from "./CopyButton";
 import { HeroVisual } from "./HeroVisual";
 import { SectionHead } from "./SiteChrome";
+import { TimelineTeaser } from "./timeline/Teaser";
 
 const wrap = "mx-auto max-w-[1200px] px-4 sm:px-6";
 
@@ -42,6 +43,11 @@ export function Hero({ locale }: { locale: Locale }) {
               <FileDown className="size-4" /> {ui.download[locale]}
             </a>
           </div>
+          <Link href={`/${locale}/projects/chaoperty-web-admin/rental-timeline`} className="group mt-6 inline-flex items-center gap-2 rounded-full border border-leaf-300 bg-white/80 py-1 pl-1.5 pr-3 text-[13.5px] text-ink-2 transition hover:border-leaf-600">
+            <span className="rounded-full bg-leaf-600 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-white">New</span>
+            {locale === "th" ? "ตารางเช่าตามช่วงเวลา — เบื้องหลังฟีเจอร์ล่าสุดบนเว็บแอดมิน" : "Rental timeline — behind the latest web-admin feature"}
+            <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
+          </Link>
         </div>
         <div className="relative h-[500px] overflow-hidden sm:h-[560px] lg:h-[620px]">
           <HeroVisual locale={locale} />
@@ -121,6 +127,7 @@ export function Work({ locale }: { locale: Locale }) {
           {projects.map((p, i) => (
             <ProjectCard key={p.slug} project={p} locale={locale} flip={i % 2 === 1} />
           ))}
+          <TimelineTeaser locale={locale} variant="home" />
         </div>
 
         <div className="relative mt-8 overflow-hidden rounded-[28px] bg-ink p-8 text-white sm:p-10">

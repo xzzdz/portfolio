@@ -1,0 +1,415 @@
+import type { Metadata } from "next";
+import { ArrowLeft, ArrowRight, Maximize2, MousePointerClick } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { WebAdminEmbed } from "@/components/demo/DemoEmbeds";
+import { TimelineArchitecture } from "@/components/site/Architecture";
+import { Kicker } from "@/components/site/CaseStudy";
+import { featureIcons } from "@/components/site/icons";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { ChainFigure, CodeBlock, Dart, MotionFigure, TestLog, TimelineAnatomy, TooltipFigure } from "@/components/site/timeline/Figures";
+import { RaceSimulator } from "@/components/site/timeline/RaceSimulator";
+import { ShippedCard, SidebarFigure, SwitchSteps } from "@/components/site/timeline/Shipped";
+import { WeekdayDecoder } from "@/components/site/timeline/WeekdayDecoder";
+import { getProject } from "@/content/projects";
+import { ui } from "@/content/site";
+import { timeline, type Note } from "@/content/timeline";
+import { cn } from "@/lib/cn";
+import { hasLocale, type Locale } from "@/lib/i18n";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/projects/chaoperty-web-admin/rental-timeline">): Promise<Metadata> {
+  const { lang } = await params;
+  const l = hasLocale(lang) ? lang : "th";
+  return { title: `${timeline.name[l]} · Chaoperty Web Admin`, description: timeline.tagline[l] };
+}
+
+const wrap = "mx-auto max-w-[1200px] px-4 sm:px-6";
+
+/** หน้าเจาะลึกฟีเจอร์ "ตารางเช่าตามช่วงเวลา" ที่ทำใน Chaoperty Web Admin (พ.ย. 2569) */
+export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/projects/chaoperty-web-admin/rental-timeline">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) notFound();
+  const th = lang === "th";
+  const project = getProject("chaoperty-web-admin");
+  const note = (id: string) => timeline.notes.find((n) => n.id === id)!;
+  const shipped = (id: string) => timeline.alsoShipped.find((s) => s.id === id)!;
+  const demoOf = (id: string) => `/${lang}/demo/web-admin?${shipped(id).demo.q}`;
+  const demoHref = `/${lang}/demo/web-admin?page=area&view=timeline&zone=z-E`;
+
+  return (
+    <>
+      <SiteHeader locale={lang} />
+      <main>
+        {/* หัว */}
+        <header className={cn(wrap, "pb-10 pt-10 sm:pt-14")}>
+          <Link href={`/${lang}/projects/chaoperty-web-admin`} className="inline-flex items-center gap-1.5 text-[14px] text-mute transition hover:text-ink">
+            <ArrowLeft className="size-4" /> {project.name}
+          </Link>
+          <div className="mt-8 flex flex-wrap items-center gap-3 font-mono text-[11.5px] uppercase tracking-[0.18em] text-mute">
+            <span className="rounded-full bg-leaf-600 px-2 py-0.5 tracking-[0.12em] text-white">New</span>
+            <span className="text-leaf-700">{timeline.kicker.en}</span>
+            <span className="h-px w-8 bg-line" />
+            Nov 2026
+          </div>
+          <h1 className="mt-4 text-[40px] font-semibold leading-[1.1] tracking-tight text-ink sm:text-[56px]">{timeline.name[lang]}</h1>
+          <p className="mt-4 max-w-3xl text-pretty text-[19px] leading-[1.7] text-ink-2">{timeline.tagline[lang]}</p>
+          <dl className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            {timeline.meta.map((m) => (
+              <div key={m.k.en} className="bg-white p-5">
+                <dt className="text-[12.5px] text-mute">{m.k[lang]}</dt>
+                <dd className="mt-2 text-[14.5px] leading-snug text-ink">{m.v[lang]}</dd>
+              </div>
+            ))}
+          </dl>
+        </header>
+
+        {/* เดโม่ */}
+        <section id="demo" className="scroll-mt-20 border-y border-line bg-[#EDECE6] py-12 sm:py-16">
+          <div className={wrap}>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 font-mono text-[11.5px] uppercase tracking-[0.16em] text-mute">
+                  <span className="rounded-full bg-ink px-2 py-0.5 text-white">{ui.demoBadge[lang]}</span> {timeline.name[lang]}
+                </div>
+                <h2 className="mt-3 text-[26px] font-semibold tracking-tight text-ink sm:text-[30px]">{th ? "เปิดมาที่ลานรายวัน — ลองกดได้ทุกช่อง" : "Opens on the daily-stall zone — click any cell"}</h2>
+              </div>
+              <Link href={demoHref} className="flex h-10 items-center gap-2 rounded-full border border-ink/15 bg-white px-4 text-[14px] font-medium text-ink transition hover:border-ink/40">
+                <Maximize2 className="size-4" /> {ui.fullscreen[lang]}
+              </Link>
+            </div>
+            <div className="aspect-[1280/820] w-full">
+              <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "timeline", zone: "z-E" }} />
+            </div>
+            <ol className="mt-8 grid gap-3 md:grid-cols-3">
+              {timeline.tour.map((step, i) => (
+                <li key={step.en} className="flex gap-3 rounded-2xl border border-line bg-white p-4 text-[14px] leading-relaxed text-ink-2">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-leaf-600 font-mono text-[12px] font-semibold text-white">{i + 1}</span>
+                  {step[lang]}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 flex items-center gap-2 text-[13.5px] text-mute">
+              <MousePointerClick className="size-4 shrink-0" />
+              {th ? "สัญญาที่ทำหรือแชร์ในตารางนี้ ไปโผล่ที่ผังพื้นที่ หน้าผู้เช่า และเครื่อง Handheld ด้วย — เดโม่ทุกตัวใช้ข้อมูลชุดเดียวกัน" : "Contracts you make or share here also show up on the floor plan, the tenants page and the handheld — every demo shares one dataset."}
+            </p>
+          </div>
+        </section>
+
+        {/* โจทย์ */}
+        <section className={cn(wrap, "py-16 sm:py-24")}>
+          <Kicker>The problem</Kicker>
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "\"ล็อกไหนว่างวันพุธ\" ต้องเปิดสัญญาไล่ดูทีละใบ" : "“Which stalls are free on Wednesday?” meant opening contracts one by one"}</h2>
+          <div className="mt-8 grid gap-5 lg:grid-cols-2">
+            <div className="rounded-[22px] border border-line bg-white p-6 sm:p-7">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-red-700">Before</div>
+              <p className="mt-2 text-[16px] leading-[1.85] text-ink-2">{timeline.problem.before[lang]}</p>
+            </div>
+            <div className="rounded-[22px] border border-leaf-300 bg-leaf-50 p-6 sm:p-7">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-leaf-700">After</div>
+              <p className="mt-2 text-[16px] leading-[1.85] text-ink-2">{timeline.problem.after[lang]}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* สิ่งที่ทำ */}
+        <section className="border-t border-line bg-white/50 py-16 sm:py-24">
+          <div className={wrap}>
+            <Kicker>What I built</Kicker>
+            <h2 className="mt-3 text-[26px] font-semibold tracking-tight text-ink sm:text-[30px]">{th ? "สิ่งที่อยู่ในฟีเจอร์นี้" : "What's in the feature"}</h2>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {timeline.built.map((f) => {
+                const Icon = featureIcons[f.icon];
+                return (
+                  <div key={f.title.en} className="rounded-2xl border border-line bg-white p-6">
+                    <span className="grid size-10 place-items-center rounded-xl bg-leaf-100 text-leaf-800">{Icon && <Icon className="size-5" />}</span>
+                    <h3 className="mt-4 text-[16.5px] font-semibold text-ink">{f.title[lang]}</h3>
+                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-mute">{f.text[lang]}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* อ่านตารางยังไง + การตัดสินใจด้านดีไซน์ */}
+        <section className={cn(wrap, "py-16 sm:py-24")}>
+          <Kicker>Design</Kicker>
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "ตารางเดียวที่อ่านได้ในไม่กี่วินาที" : "One table you can read in seconds"}</h2>
+          <div className="mt-8">
+            <TimelineAnatomy locale={lang} callouts={timeline.anatomy} />
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
+            {timeline.decisions.map((dd) => (
+              <div key={dd.title.en} className="rounded-[22px] border border-line bg-white p-6">
+                <h3 className="text-[17px] font-semibold leading-snug text-ink">{dd.title[lang]}</h3>
+                <p className="mt-2 text-[14.5px] leading-[1.75] text-ink-2">{dd.text[lang]}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 grid items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <div>
+              <h3 className="text-[20px] font-semibold leading-snug text-ink">{th ? "สายต่อสัญญาอ่านแบบ git log --graph" : "Renewal chains, read like git log --graph"}</h3>
+              <p className="mt-3 text-[15px] leading-[1.8] text-ink-2">
+                {th
+                  ? "แผงขวาเรียงสัญญาทุกใบของล็อกล่าสุดก่อน แล้วลากเส้นเชื่อมใบที่ต่อสัญญากันมา ทำให้เห็นทันทีว่าผู้เช่ารายนี้อยู่มากี่สัญญา ใบไหนเป็นของรายเก่า และล็อกแชร์มีกี่สายซ้อนกัน — ช่องเส้นคิดใน model (dvChainLayout) ด้วยวิธีเดียวกับการวาดกราฟ commit : สายที่มีตั้งแต่ 2 ใบได้หนึ่งช่อง สายที่ช่วงแถวไม่ทับกันใช้ช่องซ้ำได้ View แค่วาดตาม จึงเทสต์ได้โดยไม่ต้องมีหน้าจอ"
+                  : "The panel lists every contract on the stall, newest first, and links the renewals. You see at a glance how long a tenant has stayed, which contracts belonged to someone else, and how many chains overlap on a shared stall. Lanes are computed in the model (dvChainLayout) the way commit graphs are drawn — a chain with two or more contracts gets a lane, chains whose rows don't overlap reuse one — and the View just paints them, so it's testable without a screen."}
+              </p>
+            </div>
+            <ChainFigure locale={lang} />
+          </div>
+        </section>
+
+        {/* โจทย์ทางเทคนิคและวิธีแก้ */}
+        <section className="border-t border-line bg-white/50 py-16 sm:py-24">
+          <div className={wrap}>
+            <Kicker>Engineering notes</Kicker>
+            <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "ปัญหาที่เจอระหว่างทาง และแก้ยังไง" : "Problems I hit along the way, and how I fixed them"}</h2>
+            <div className="mt-10 space-y-14">
+              <NoteBlock n={1} note={note("weekdays")} locale={lang}>
+                <WeekdayDecoder locale={lang} />
+              </NoteBlock>
+              <NoteBlock n={2} note={note("race")} locale={lang}>
+                <RaceSimulator locale={lang} />
+              </NoteBlock>
+              <NoteBlock n={3} note={note("deadlock")} locale={lang}>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <CodeBlock title={th ? "ก่อน — รูปแบบที่ทำให้ค้าง" : "Before — the pattern that hung"} tone="bad">
+                    <Dart code={th ? DEADLOCK_TH : DEADLOCK_EN} />
+                  </CodeBlock>
+                  <CodeBlock title={th ? "หลัง — DvInflight.run" : "After — DvInflight.run"} tone="good">
+                    <Dart code={th ? INFLIGHT_TH : INFLIGHT_EN} />
+                  </CodeBlock>
+                </div>
+              </NoteBlock>
+              <NoteBlock n={4} note={note("perf")} locale={lang}>
+                <ul className="flex flex-wrap gap-2">
+                  {(th ? PERF_TH : PERF_EN).map((p) => (
+                    <li key={p[0]} className="rounded-xl border border-line bg-white px-3.5 py-2">
+                      <div className="text-[15px] font-semibold text-ink">{p[0]}</div>
+                      <div className="text-[12.5px] text-mute">{p[1]}</div>
+                    </li>
+                  ))}
+                </ul>
+              </NoteBlock>
+              <div className="grid gap-x-10 gap-y-14 lg:grid-cols-2">
+                <NoteBlock n={5} note={note("pan")} locale={lang} compact />
+                <NoteBlock n={6} note={note("tooltip")} locale={lang} compact>
+                  <TooltipFigure locale={lang} />
+                </NoteBlock>
+                <NoteBlock n={7} note={note("motion")} locale={lang} compact>
+                  <MotionFigure locale={lang} />
+                </NoteBlock>
+                <NoteBlock n={8} note={note("mvvm")} locale={lang} compact />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* โครงสร้าง + เทสต์ */}
+        <section className={cn(wrap, "py-16 sm:py-24")}>
+          <Kicker>Architecture &amp; tests</Kicker>
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "แยกหน้าที่ให้ชัด แล้วเทสต์ทุกชั้น" : "Clear layers, each one under test"}</h2>
+          <div className="mt-8">
+            <TimelineArchitecture locale={lang} />
+          </div>
+          <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+            <dl className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-2xl border border-line bg-line">
+              {[
+                ["66", th ? "model + widget" : "model + widget"],
+                ["10", "ViewModel"],
+                ["13", th ? "bridge หน้าพื้นที่" : "area bridge"],
+              ].map(([n, k]) => (
+                <div key={k} className="bg-white p-5">
+                  <dt className="text-[30px] font-semibold leading-none tracking-tight text-ink">{n}</dt>
+                  <dd className="mt-2 text-[13px] text-mute">{k}</dd>
+                </div>
+              ))}
+              <div className="col-span-3 bg-white px-5 py-4 text-[13.5px] leading-relaxed text-ink-2">
+                {th ? "widget test วัดว่าแถวชื่อล็อกกับแถวตารางสูงเท่ากันและไม่ล้นที่ 3 ขนาดจอ ข้อมูลตัวอย่างใช้ seed คงที่ และมีเทสต์ยืนยันว่าล็อก 001–009 ของสัปดาห์ปัจจุบันออกมาตรงกับภาพดีไซน์" : "Widget tests check that stall rows and grid rows stay the same height without overflow at three screen sizes. The sample data uses a fixed seed, and a test pins stalls 001–009 of the current week to the design mock."}
+              </div>
+            </dl>
+            <TestLog locale={lang} tests={timeline.tests} footer={th ? "// ตัวอย่างชื่อเทสต์จริง 10 จาก 89" : "// 10 of the 89 real test names (translated)"} />
+          </div>
+        </section>
+
+        {/* งาน UI อื่นที่ส่งในรอบเดียวกัน */}
+        <section id="also-shipped" className="scroll-mt-20 border-t border-line bg-white/50 py-16 sm:py-24">
+          <div className={wrap}>
+            <Kicker>Also in this release</Kicker>
+            <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "นอกจากตาราง — งาน UI ที่ทำในรอบเดียวกัน" : "Beyond the timeline — UI work from the same release"}</h2>
+            <p className="mt-3 max-w-3xl text-[16px] leading-[1.8] text-ink-2">
+              {th
+                ? "สองชิ้นแรกเป็นโครงที่ทุกหน้าของเว็บแอดมินใช้ร่วมกัน ที่เหลือเป็นงานย่อยในหน้ารายงานและหน้าพื้นที่เช่า — ทุกชิ้นมีในเดโม่ให้ลอง แถบเมนูกับการเปลี่ยนหน้าในเดโม่ด้านบนก็ทำแบบเดียวกัน ลองกดเมนูซ้ายหรือ ☰ ได้เลย"
+                : "The first two are the frame every web-admin page shares; the rest are smaller pieces in the reports and rental-area screens. All of them are in the demo — the sidebar and page switching in the demo above work the same way, so try the left menu or ☰."}
+            </p>
+            <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <ShippedCard item={shipped("sidebar")} locale={lang} demoHref={demoOf("sidebar")} figure={<SidebarFigure locale={lang} />} />
+              <ShippedCard
+                item={shipped("switcher")}
+                locale={lang}
+                demoHref={demoOf("switcher")}
+                hidePoints
+                figure={
+                  <div className="space-y-4">
+                    <SwitchSteps locale={lang} steps={shipped("switcher").points} />
+                    <CodeBlock title="ChaoPageSwitcher._onStatus" tone="good">
+                      <Dart code={th ? SWITCH_TH : SWITCH_EN} />
+                    </CodeBlock>
+                  </div>
+                }
+              />
+            </div>
+            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {(["zones", "cancel", "swatch"] as const).map((id) => (
+                <ShippedCard key={id} item={shipped(id)} locale={lang} demoHref={demoOf(id)} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ปิดท้าย */}
+        <section className={cn(wrap, "grid gap-6 pb-16 sm:pb-24 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]")}>
+          <div className="flex flex-col justify-between rounded-[22px] border border-line bg-white p-7">
+            <div>
+              <Kicker>Try it</Kicker>
+              <h2 className="mt-3 text-[22px] font-semibold tracking-tight text-ink">{th ? "เปิดเดโม่เต็มจอที่หน้าตารางเช่าตามช่วงเวลา" : "Open the full-screen demo on the rental timeline"}</h2>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-mute">{th ? "เว็บแอดมินทั้งระบบ — สลับไปผังพื้นที่ หน้าผู้เช่า หรือตรวจสอบการชำระเงินได้ทุกเมนู" : "The whole web admin — switch to the floor plan, tenants or payment verification from any menu."}</p>
+            </div>
+            <Link href={demoHref} className="mt-6 flex h-11 w-fit items-center gap-2 rounded-full bg-ink px-5 text-[14.5px] font-medium text-white transition hover:bg-ink-2">
+              <Maximize2 className="size-4" /> {ui.fullscreen[lang]}
+            </Link>
+          </div>
+          <Link href={`/${lang}/projects/chaoperty-web-admin`} className="group flex flex-col justify-between rounded-[22px] bg-ink p-7 text-white transition hover:bg-ink-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/60">Case study</span>
+            <span className="mt-6 flex items-end justify-between gap-4">
+              <span>
+                <span className="block text-[24px] font-semibold leading-tight">{project.name}</span>
+                <span className="mt-1 block text-[14.5px] text-white/70">{project.tagline[lang]}</span>
+              </span>
+              <ArrowRight className="size-6 shrink-0 transition group-hover:translate-x-1" />
+            </span>
+          </Link>
+        </section>
+      </main>
+      <SiteFooter locale={lang} />
+    </>
+  );
+}
+
+function NoteBlock({ n, note, locale, children, compact }: { n: number; note: Note; locale: Locale; children?: ReactNode; compact?: boolean }) {
+  return (
+    <article>
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-[12px] text-mute">{String(n).padStart(2, "0")}</span>
+        <h3 className="text-[20px] font-semibold leading-snug text-ink">{note.title[locale]}</h3>
+      </div>
+      <dl className={cn("mt-4 grid gap-4 text-[14.5px] leading-[1.75]", !compact && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.7fr)]")}>
+        <div>
+          <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-red-700">Problem</dt>
+          <dd className="mt-1 text-ink-2">{note.problem[locale]}</dd>
+        </div>
+        <div>
+          <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-leaf-700">Approach</dt>
+          <dd className="mt-1 text-ink-2">{note.approach[locale]}</dd>
+        </div>
+        {note.result && (
+          <div className="self-start rounded-xl bg-emerald-50 px-3 py-2">
+            <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-emerald-800">Result</dt>
+            <dd className="mt-0.5 text-emerald-900">{note.result[locale]}</dd>
+          </div>
+        )}
+      </dl>
+      {children && <div className="mt-5">{children}</div>}
+    </article>
+  );
+}
+
+const DEADLOCK_TH = `final _waiting = <String, Future<List<Row>>>{};
+
+Future<List<Row>> load(String zone) =>
+    _waiting[zone] ??=
+        fetch(zone).whenComplete(() => _waiting.remove(zone));
+// arrow คืนค่าที่ remove() ลบออก = Future ตัวเดียวกับที่
+// whenComplete สร้าง → whenComplete รอ Future นั้นให้เสร็จก่อน
+// = รอตัวเอง ไม่มีวันจบ (หน้าค้างตอนเข้าครั้งแรก)`;
+
+const DEADLOCK_EN = `final _waiting = <String, Future<List<Row>>>{};
+
+Future<List<Row>> load(String zone) =>
+    _waiting[zone] ??=
+        fetch(zone).whenComplete(() => _waiting.remove(zone));
+// the arrow returns what remove() removed = the very Future
+// whenComplete created → whenComplete waits for it to finish
+// = it waits on itself forever (stuck on first open)`;
+
+const SWITCH_TH = `void _onStatus(AnimationStatus status) {
+  if (status != AnimationStatus.dismissed || _swapQueued) return;
+  // เฟรมนี้วาดหน้าโปร่งใสก่อน แล้วค่อยสร้างหน้าใหม่ในเฟรมถัดไป
+  _swapQueued = true;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _swapQueued = false;
+    if (!mounted || widget.pageKey == _shownKey) return;
+    setState(() {
+      _shownKey = widget.pageKey;
+      _shown = widget.child;
+    });
+    _c.forward(); // จางเข้า 220ms
+  });
+}`;
+
+const SWITCH_EN = `void _onStatus(AnimationStatus status) {
+  if (status != AnimationStatus.dismissed || _swapQueued) return;
+  // one transparent frame first, the new page on the next
+  _swapQueued = true;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _swapQueued = false;
+    if (!mounted || widget.pageKey == _shownKey) return;
+    setState(() {
+      _shownKey = widget.pageKey;
+      _shown = widget.child;
+    });
+    _c.forward(); // fade in, 220 ms
+  });
+}`;
+
+const INFLIGHT_TH = `Future<V> run(K key, Future<V> Function() start) {
+  final hit = _waiting[key];
+  if (hit != null) return hit; // ขอซ้ำระหว่างรอ = Future เดิม
+  final f = start();
+  _waiting[key] = f;
+  f.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+    // block body : ไม่คืนค่า / ลบเฉพาะถ้ายังเป็นตัวเดิม
+    if (identical(_waiting[key], f)) _waiting.remove(key);
+  });
+  return f;
+}`;
+
+const INFLIGHT_EN = `Future<V> run(K key, Future<V> Function() start) {
+  final hit = _waiting[key];
+  if (hit != null) return hit; // duplicate while waiting = same Future
+  final f = start();
+  _waiting[key] = f;
+  f.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+    // block body: returns nothing / only removes the same Future
+    if (identical(_waiting[key], f)) _waiting.remove(key);
+  });
+  return f;
+}`;
+
+const PERF_TH: [string, string][] = [
+  ["ListView.builder ×2", "สร้างเฉพาะแถวที่เห็น สูงเท่ากัน sync offset"],
+  ["200 ms", "รอหยุดพิมพ์ค่อยกรอง"],
+  ["1 คำขอ / เดือน", "เลื่อนสัปดาห์ในเดือนเดิมไม่ดึงใหม่"],
+  ["แคช 2 นาที", "+ รวมคำขอซ้ำที่ยังรออยู่"],
+  ["0 preflight", "POST แบบฟอร์มแทน JSON"],
+  ["≤ 62 วัน", "เพดานของ \"กำหนดหลายวัน\""],
+];
+const PERF_EN: [string, string][] = [
+  ["2× ListView.builder", "only visible rows, equal heights, synced offsets"],
+  ["200 ms", "filter after typing pauses"],
+  ["1 request / month", "no refetch for weeks in the same month"],
+  ["2-min cache", "+ merged in-flight duplicates"],
+  ["0 preflights", "form-encoded POST instead of JSON"],
+  ["≤ 62 days", "cap on custom ranges"],
+];

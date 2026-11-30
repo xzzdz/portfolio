@@ -8,7 +8,7 @@ import { hasLocale } from "@/lib/i18n";
 // หน้าสำหรับถ่ายภาพหน้าจอประกอบเว็บ (scripts/screenshots.mjs) — ไม่ได้ลิงก์จากที่ไหน
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-const kinds = ["handheld-device", "handheld-screens", "webadmin", "og"] as const;
+const kinds = ["handheld-device", "handheld-screens", "webadmin", "webadmin-timeline", "og"] as const;
 
 export async function generateStaticParams() {
   return kinds.map((kind) => ({ kind }));
@@ -74,6 +74,14 @@ export default async function ShotPage({ params }: PageProps<"/[lang]/shots/[kin
             <HandheldEmbed locale={lang} framed={false} initialScreen={s.screen} />
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (kind === "webadmin-timeline") {
+    return (
+      <div id="shot" className="w-[1328px] p-6">
+        <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "timeline", zone: "z-E" }} />
       </div>
     );
   }

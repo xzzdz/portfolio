@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { WebAdminArchitecture } from "@/components/site/Architecture";
-import { CaseStudy } from "@/components/site/CaseStudy";
+import { CaseStudy, Kicker } from "@/components/site/CaseStudy";
 import { WebAdminDemoBlock } from "@/components/site/DemoBlocks";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { TimelineTeaser } from "@/components/site/timeline/Teaser";
 import { getProject } from "@/content/projects";
 import { hasLocale } from "@/lib/i18n";
 
@@ -21,7 +22,23 @@ export default async function WebAdminCaseStudy({ params }: PageProps<"/[lang]/p
     <>
       <SiteHeader locale={lang} />
       <main>
-        <CaseStudy slug="chaoperty-web-admin" locale={lang} demo={<WebAdminDemoBlock locale={lang} />} architecture={<WebAdminArchitecture locale={lang} />} />
+        <CaseStudy
+          slug="chaoperty-web-admin"
+          locale={lang}
+          demo={<WebAdminDemoBlock locale={lang} />}
+          architecture={<WebAdminArchitecture locale={lang} />}
+          extra={
+            <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-24">
+              <Kicker>Latest work</Kicker>
+              <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">
+                {lang === "th" ? "งานล่าสุด : ตารางเช่าตามช่วงเวลา — ทำอะไร เจอปัญหาอะไร แก้ยังไง" : "Latest: the rental timeline — what I built, what broke, how I fixed it"}
+              </h2>
+              <div className="mt-8">
+                <TimelineTeaser locale={lang} variant="case" />
+              </div>
+            </section>
+          }
+        />
       </main>
       <SiteFooter locale={lang} />
     </>
