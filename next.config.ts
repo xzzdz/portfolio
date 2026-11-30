@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // ทำให้ deploy เป็นเว็บ static ที่ไหนก็ได้
   images: { unoptimized: true },
   // หน้า 404 กลาง — root layout อยู่ใต้ /[lang] จึงประกอบ 404 จาก layout ไม่ได้
-  experimental: { globalNotFound: true },
+  experimental: { globalNotFound: true, agentUpgrade: "security" },
   turbopack: {
     rules: {
       "*.css": {
