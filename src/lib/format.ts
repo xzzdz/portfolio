@@ -70,6 +70,13 @@ export function shortDate(iso: string, lang: DateLang = "th") {
   }
 }
 
+/** 9 พ.ย. 2569 / 9 Nov 2026 — ปีเต็ม (ใช้กับช่วงวันที่ที่ต้องอ่านง่าย) */
+export function mediumDate(iso: string, lang: DateLang = "th") {
+  const d = parseISODate(iso);
+  if (lang === "th") return `${d.getDate()} ${thMonthsShort[d.getMonth()]} ${d.getFullYear() + 543}`;
+  return `${d.getDate()} ${enMonthsShort[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 /** 13 ตุลาคม 2569 / 13 October 2026 */
 export function longDate(iso: string, lang: DateLang = "th") {
   const d = parseISODate(iso);
@@ -134,6 +141,19 @@ export function daysBetween(fromIso: string, toIso: string) {
   const a = parseISODate(fromIso).getTime();
   const b = parseISODate(toIso).getTime();
   return Math.round((b - a) / 86_400_000);
+}
+
+/** วันในสัปดาห์แบบ ISO : 1 = จันทร์ … 7 = อาทิตย์ */
+export const isoWeekday = (iso: string) => ((parseISODate(iso).getDay() + 6) % 7) + 1;
+
+/** เลื่อนเดือน (คงวันที่ไว้ถ้ามี ไม่งั้นใช้วันสุดท้ายของเดือน) */
+export function addMonths(iso: string, months: number) {
+  const d = parseISODate(iso);
+  const day = d.getDate();
+  const target = new Date(d.getFullYear(), d.getMonth() + months, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, last));
+  return toISODate(target);
 }
 
 // ─────────────────────────── ตัวเลขเป็นข้อความไทย ───────────────────────────

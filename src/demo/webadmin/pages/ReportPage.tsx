@@ -5,11 +5,13 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { daysBetween, money, monthYear, shortDate, time } from "@/lib/format";
 import { firstOfMonth } from "../../data/seed";
+import type { Receipt } from "../../data/types";
 import { invoiceAmount, invoiceState } from "../../selectors";
 import { useDemoStore } from "../../store";
 import { useDemoIndex } from "../../useIndex";
 import { useAdmin } from "../AdminContext";
-import { Btn, PageHeader, Panel } from "../ui/kit";
+import { Btn, PageHeader, Panel, Select } from "../ui/kit";
+import { SearchButton, ZONE_ALL, ZonePicker, zoneLabel, zoneMatches, type ZoneParam } from "./ReportFilters";
 
 /** ส่งออก CSV (มี BOM ให้ Excel อ่านภาษาไทยถูก) */
 export function downloadCsv(filename: string, head: string[], rows: (string | number)[][]) {
@@ -35,9 +37,17 @@ export function ReportPage() {
   const invoices = useDemoStore((s) => s.invoices);
   const meters = useDemoStore((s) => s.meters);
   const today = useDemoStore((s) => s.today);
+  const zones = useDemoStore((s) => s.zones);
   const [report, setReport] = useState<ReportId>("daily");
-  const month = firstOfMonth(today);
+  // เงื่อนไขที่กำลังเลือก กับเงื่อนไขของตารางที่แสดงอยู่ — ตารางเปลี่ยนเมื่อกด "ค้นหา" เท่านั้น (แบบหน้ารายงานจริง)
+  const months = [0, -1, -2].map((o) => firstOfMonth(today, o));
+  // เปิดมาที่เดือนล่าสุดที่มีรายรับแล้ว (ต้นเดือนยังไม่มีใบเสร็จ)
+  const [draft, setDraft] = useState<{ month: string; zones: ZoneParam }>(() => ({ month: months.find((m) => receipts.some((r) => r.paidAt.startsWith(m.slice(0, 7)))) ?? months[0], zones: ZONE_ALL }));
+  const [applied, setApplied] = useState<{ month: string; zones: ZoneParam }>(draft);
+  const month = applied.month;
   const ym = month.slice(0, 7);
+  const missing = [!draft.month && t("เดือน"), !draft.zones && t("โซน")].filter((v): v is string => !!v);
+  const dirty = draft.month !== applied.month || draft.zones !== applied.zones;
 
   const reports: { id: ReportId; title: string; desc: string }[] = [
     { id: "daily", title: t("รายงานรายรับประจำวัน"), desc: t("แยกตามช่องทางชำระ เดือนนี้") },
@@ -48,10 +58,12 @@ export function ReportPage() {
   ];
 
   const table = useMemo((): { head: string[]; rows: (string | number)[][]; numeric: number[]; total?: (string | number)[] } => {
+    const inZones = (areaIds: string[]) => zoneMatches(applied.zones, areaIds.map((id) => idx.areaById.get(id)?.zoneId));
+    const paidInScope = (r: Receipt) => r.paidAt.startsWith(ym) && inZones(r.invoiceIds.flatMap((id) => idx.invoiceById.get(id)?.areaIds ?? []));
     if (report === "daily") {
       const days = new Map<string, { n: number; cash: number; transfer: number; qr: number }>();
       receipts
-        .filter((r) => r.paidAt.startsWith(ym))
+        .filter(paidInScope)
         .forEach((r) => {
           const k = r.paidAt.slice(0, 10);
           const v = days.get(k) ?? { n: 0, cash: 0, transfer: 0, qr: 0 };
@@ -66,7 +78,7 @@ export function ReportPage() {
     if (report === "outstanding") {
       const map = new Map<string, { n: number; amount: number; maxLate: number }>();
       invoices
-        .filter((iv) => invoiceState(iv, today) !== "paid")
+        .filter((iv) => invoiceState(iv, today) !== "paid" && iv.period <= month && inZones(iv.areaIds))
         .forEach((iv) => {
           const v = map.get(iv.customerId) ?? { n: 0, amount: 0, maxLate: 0 };
           v.n++;
@@ -86,7 +98,7 @@ export function ReportPage() {
     }
     if (report === "meter") {
       const rows = meters
-        .filter((m) => m.period === month)
+        .filter((m) => m.period === month && inZones([m.areaId]))
         .map((m) => {
           const usage = m.current !== null ? m.current - m.previous : null;
           return [idx.areaById.get(m.areaId)!.name, d(idx.customerById.get(m.customerId)!.shop), m.type === "water" ? t("น้ำ") : t("ไฟ"), m.meterNo, m.previous, m.current ?? "-", usage ?? "-", usage !== null ? money(usage * m.unitPrice) : "-"];
@@ -95,14 +107,14 @@ export function ReportPage() {
     }
     if (report === "receipts") {
       const rows = receipts
-        .filter((r) => r.paidAt.startsWith(ym))
+        .filter(paidInScope)
         .sort((a, b) => (a.paidAt < b.paidAt ? 1 : -1))
         .map((r) => [r.no, `${shortDate(r.paidAt, lang)} ${time(r.paidAt)}`, d(idx.customerById.get(r.customerId)!.shop), t(r.method === "cash" ? "เงินสด" : r.method === "qr" ? "QR พร้อมเพย์" : "เงินโอน"), r.channel === "handheld" ? "Handheld" : "Web", r.staff, money(r.total)]);
       return { head: [t("เลขที่"), t("วันที่"), t("ผู้เช่า"), t("ช่องทาง"), t("ระบบ"), t("พนักงาน"), t("ยอดชำระ")], rows, numeric: [6] };
     }
     const map = new Map<string, { channel: string; n: number; amount: number }>();
     receipts
-      .filter((r) => r.paidAt.startsWith(ym))
+      .filter(paidInScope)
       .forEach((r) => {
         const k = `${r.staff}|${r.channel}`;
         const v = map.get(k) ?? { channel: r.channel, n: 0, amount: 0 };
@@ -112,13 +124,32 @@ export function ReportPage() {
       });
     const rows = [...map.entries()].sort((a, b) => b[1].amount - a[1].amount).map(([k, v]) => [k.split("|")[0], v.channel === "handheld" ? "Handheld" : "Web", v.n, money(v.amount)]);
     return { head: [t("พนักงาน"), t("ระบบ"), t("ใบเสร็จ"), t("ยอดรวม")], rows, numeric: [2, 3] };
-  }, [report, receipts, invoices, meters, idx, d, t, lang, today, month, ym]);
+  }, [report, receipts, invoices, meters, idx, d, t, lang, today, month, ym, applied.zones]);
 
   const current = reports.find((r) => r.id === report)!;
+  const scope = `${monthYear(month, lang, true)} · ${applied.zones === ZONE_ALL ? t("ทุกโซน") : `${t("โซน")} ${zoneLabel(applied.zones, zones, "")}`}`;
 
   return (
     <div className="space-y-4">
       <PageHeader title={t("รายงาน")} subtitle={t("รอบบิล {m}", { m: monthYear(month, lang, true) })} icon={ChartColumn} />
+      {/* เงื่อนไขรายงาน: เดือน + หลายโซน (#239) */}
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div>
+          <div className="mb-1 text-[11.5px] font-semibold text-slate-500 first-letter:uppercase">{t("เดือน")}</div>
+          <Select
+            value={draft.month}
+            onChange={(m) => setDraft({ ...draft, month: m })}
+            options={[{ value: "", label: t("เลือกเดือน") }, ...months.map((m) => ({ value: m, label: monthYear(m, lang, true) }))]}
+            className="w-[180px]"
+          />
+        </div>
+        <div>
+          <div className="mb-1 text-[11.5px] font-semibold text-slate-500">{t("โซน")}</div>
+          <ZonePicker value={draft.zones} onChange={(z) => setDraft({ ...draft, zones: z })} zones={zones} />
+        </div>
+        <SearchButton missing={missing} onClick={() => setApplied(draft)} />
+        <span className={cn("pb-2 text-[12px] transition-opacity", dirty && !missing.length ? "text-amber-700 opacity-100" : "opacity-0")}>{t("เงื่อนไขเปลี่ยนแล้ว — กดค้นหาเพื่อดูผล")}</span>
+      </div>
       <div className="grid grid-cols-[260px_minmax(0,1fr)] gap-4">
         <div className="space-y-2">
           {reports.map((r) => (
@@ -133,12 +164,12 @@ export function ReportPage() {
         </div>
         <Panel
           title={current.title}
-          subtitle={t("{n} แถว", { n: table.rows.length })}
+          subtitle={`${scope} · ${t("{n} แถว", { n: table.rows.length })}`}
           actions={
             <Btn
               icon={Download}
               onClick={() => {
-                downloadCsv(`${report}-${today}.csv`, table.head, table.total ? [...table.rows, table.total] : table.rows);
+                downloadCsv(`${report}-${ym}.csv`, table.head, table.total ? [...table.rows, table.total] : table.rows);
                 toast(t("ส่งออกไฟล์ Excel (CSV) แล้ว"), "success");
               }}
             >
@@ -147,7 +178,7 @@ export function ReportPage() {
           }
           bodyClass="p-0"
         >
-          <div className="thin-scroll max-h-[520px] overflow-auto">
+          <div key={`${applied.month}|${applied.zones}`} className="thin-scroll max-h-[520px] animate-fade-in overflow-auto">
             <table className="w-full text-[12.5px] tabular-nums">
               <thead className="sticky top-0 bg-[#F4F4EC] text-left text-[11.5px] uppercase tracking-wide text-slate-500">
                 <tr>

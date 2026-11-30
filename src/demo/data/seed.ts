@@ -1,11 +1,11 @@
 // สร้างชุดข้อมูลตัวอย่างของตลาดหนึ่งแห่ง — สุ่มแบบกำหนด seed ได้ผลเหมือนเดิมทุกครั้ง
 // แต่วันที่ทั้งหมดคิดสัมพันธ์กับ "วันนี้" สถานะสัญญา/ใบวางบิลจึงดูสมจริงทุกวันที่เปิดดู
 
-import { addDays, parseISODate, toISODate, toLocalISO } from "@/lib/format";
+import { addDays, addMonths, isoWeekday, parseISODate, toISODate, toLocalISO } from "@/lib/format";
 import type { L } from "@/lib/i18n";
 import { fineOf, invoiceAmount } from "../selectors";
 import { bankTxnDetail, maskAccount, scoreApproval, senderBanks, slipRef, statementPatterns } from "../verify";
-import { prospects, shopsByZone, staffNames } from "./names";
+import { formerShops, prospects, sharedVendors, shopsByZone, staffNames } from "./names";
 import type {
   ActivityItem,
   Approval,
@@ -28,7 +28,7 @@ import type {
   Zone,
 } from "./types";
 
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 5;
 
 // ─────────────────────────── ตัวช่วย ───────────────────────────
 
@@ -62,7 +62,7 @@ export function docNo(prefix: string, iso: string, seq: number) {
   return `${prefix}${yy}${mm}-${String(seq).padStart(4, "0")}`;
 }
 
-function contractNo(prefix: string, iso: string, seq: number) {
+export function contractNo(prefix: string, iso: string, seq: number) {
   const yy = String(parseISODate(iso).getFullYear() + 543).slice(2);
   return `${prefix}${yy}-${String(seq).padStart(3, "0")}`;
 }
@@ -98,6 +98,18 @@ const zonePlans: ZonePlan[] = [
   { code: "C", name: label("โซน C อาหารปรุงสำเร็จ", "Zone C · Ready-to-eat"), locks: 16, cols: 8, size: 4, rate: 2800, term: "monthly", plan: { x: 40, y: 250, w: 420, h: 150 }, utilities: true },
   { code: "D", name: label("โซน D เสื้อผ้า & ของใช้", "Zone D · Clothing & goods"), locks: 12, cols: 6, size: 6, rate: 3000, term: "monthly", doubleShop: 0, plan: { x: 500, y: 250, w: 330, h: 150 }, utilities: true },
   { code: "E", name: label("โซน E ลานรายวัน", "Zone E · Daily stalls"), locks: 10, cols: 10, size: 9, rate: 120, term: "daily", plan: { x: 40, y: 450, w: 790, h: 96 }, utilities: false },
+];
+
+/**
+ * วันขายของร้านในลานรายวัน (ลำดับเดียวกับ shopsByZone.E) — 1 = จันทร์ … 7 = อาทิตย์, ว่าง = ทุกวัน
+ * ล็อกที่ shared ใช้ร่วมกับผู้เช่ารายที่สองใน sharedVendors
+ */
+const dailyStallPlan: { days: number[]; shared?: boolean }[] = [
+  { days: [], shared: true }, // ดอกไม้สด ขายทุกวัน + พวงมาลัยเสาร์-อาทิตย์ (เสาร์-อาทิตย์ขาย 2 ราย)
+  { days: [6, 7] }, // ต้นไม้มงคล เสาร์-อาทิตย์ — วันธรรมดาล็อกว่างแต่ยังเป็นพื้นที่ส่วนตัว
+  { days: [1, 2, 3, 4, 5], shared: true }, // ไอศกรีมกะทิ วันธรรมดา + ขนมโตเกียวเสาร์-อาทิตย์
+  { days: [3, 6] }, // น้ำปั่น พุธ + เสาร์
+  { days: [5, 6, 7] }, // ของเล่น ศุกร์-อาทิตย์
 ];
 
 /** ลูกค้าเสนอราคา : [index ใน prospects, โซน, ชนิด] */
@@ -138,6 +150,12 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
 
   const periodNow = firstOfMonth(today);
   const dayOfMonth = parseISODate(today).getDate();
+
+  // วันปิดพิเศษของตลาด : วันล้างตลาดพฤหัสของสัปดาห์นี้ (วันนี้เป็นพฤหัส → อังคาร) + วันหยุดอีกราว 2 สัปดาห์ครึ่ง
+  const weekdayToday = isoWeekday(today);
+  const cleaningDay = addDays(today, (weekdayToday === 4 ? 2 : 4) - weekdayToday);
+  const closedDates = [cleaningDay, addDays(cleaningDay, 18)];
+  const sellsOn = (c: Contract, iso: string) => !c.days?.length || c.days.includes(isoWeekday(iso));
 
   // ── โซนและล็อก ──
   for (const zp of zonePlans) {
@@ -184,6 +202,7 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
     );
     const usable = zoneAreas.filter((_, i) => !vacantSlots.has(i));
     let cursor = 0;
+    const zoneContracts = new Map<number, Contract>();
 
     shops.forEach((shop, idx) => {
       const key = `${zp.code}${idx}`;
@@ -193,9 +212,9 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
       else if (expiredSet.has(key)) end = addDays(today, -pickInt(2, 18));
       else end = addDays(today, pickInt(45, 520));
       const durationMonths = zp.term === "daily" ? 12 : [12, 12, 24, 36][pickInt(0, 3)];
-      const startDate = parseISODate(end);
-      startDate.setMonth(startDate.getMonth() - durationMonths);
-      const start = toISODate(startDate);
+      // สัญญาปัจจุบันต้องเริ่มแล้ว (ไม่งั้นผังขึ้น "เช่าอยู่" แต่ตารางเช่ายังไม่มีใครขาย) — ช่วงไม่พอนับเป็นสัญญาหลายปี
+      let start = addMonths(end, -durationMonths);
+      while (start > addDays(today, -14)) start = addMonths(start, -12);
 
       const custSeq = nextSeq("customer");
       const customer: Customer = {
@@ -219,8 +238,9 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
       if (zp.doubleShop === idx) areaIds.push(usable[cursor++].id);
 
       const rate = areaIds.reduce((sum, id) => sum + (areas.find((a) => a.id === id)?.rate ?? zp.rate), 0);
+      const stall = zp.term === "daily" ? dailyStallPlan[idx] : undefined;
 
-      contracts.push({
+      const contract: Contract = {
         id: `ct-${contracts.length + 1}`,
         no: contractNo("CT", start, nextSeq(`ct-${parseISODate(start).getFullYear()}`)),
         kind: "contract",
@@ -232,8 +252,51 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
         term: zp.term,
         deposit: zp.term === "monthly" ? rate * 2 : 1000,
         cancelDate: key === cancelKey ? addDays(today, pickInt(20, 40)) : undefined,
-      });
+        cancelNote: key === cancelKey ? label("ย้ายไปเปิดร้านใกล้บ้าน", "Moving the shop closer to home") : undefined,
+        days: stall?.days,
+        shared: stall?.shared,
+      };
+      contracts.push(contract);
+      zoneContracts.set(idx, contract);
     });
+
+    // ลานรายวัน : ผู้เช่ารายที่สองบนล็อกพื้นที่แชร์ — ค่าที่ต้องสุ่มใช้ seed แยก ลำดับสุ่มของข้อมูลส่วนอื่นจะไม่เลื่อน
+    if (zp.term === "daily") {
+      const vrand = mulberry32(20261112);
+      const vInt = (min: number, max: number) => Math.floor(vrand() * (max - min + 1)) + min;
+      for (const v of sharedVendors) {
+        const host = zoneContracts.get(v.host);
+        if (!host) continue;
+        const custSeq = nextSeq("customer");
+        const start = addDays(today, -vInt(18, 45));
+        customers.push({
+          id: `c-${custSeq}`,
+          custNo: `C${String(custSeq).padStart(4, "0")}`,
+          name: v.owner,
+          shop: v.shop,
+          phone: `08${vInt(1, 9)}-${vInt(100, 999)}-${String(vInt(0, 9999)).padStart(4, "0")}`,
+          email: `${v.owner.en.split(" ")[0].toLowerCase()}.${custSeq}@mail.demo`,
+          idCard: `${vInt(1, 5)}-${vInt(1000, 9999)}-${vInt(10000, 99999)}-${vInt(10, 99)}-${vInt(1, 9)}`,
+          type: "person",
+          address: label("อ.เมือง จ.เชียงใหม่", "Mueang, Chiang Mai"),
+          since: start,
+        });
+        contracts.push({
+          id: `ct-${contracts.length + 1}`,
+          no: contractNo("CT", start, nextSeq(`ct-${parseISODate(start).getFullYear()}`)),
+          kind: "contract",
+          customerId: `c-${custSeq}`,
+          areaIds: host.areaIds,
+          start,
+          end: addMonths(start, 6),
+          rate: zp.rate,
+          term: "daily",
+          deposit: 1000,
+          days: v.days,
+          shared: true,
+        });
+      }
+    }
 
     // ลูกค้าเสนอราคา
     for (const [pIdx, , kind] of zoneProspects) {
@@ -266,8 +329,79 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
         rate: area.rate,
         term: area.term,
         deposit: kind === "quoteDeposit" ? area.rate : 0,
+        // ลานรายวัน : เสนอราคาขายเฉพาะศุกร์-อาทิตย์
+        days: area.term === "daily" ? [5, 6, 7] : undefined,
       });
     }
+  }
+
+  const pastContracts = seedPastContracts();
+
+  /**
+   * ประวัติสัญญาของล็อก : ผู้เช่าเดิมที่ต่อสัญญามาแล้ว (สายต่อสัญญา) และผู้เช่ารายเก่าที่ย้ายออกไปแล้ว
+   * สุ่มด้วย seed แยก — ข้อมูลส่วนอื่นจึงออกมาเหมือนเดิม
+   */
+  function seedPastContracts() {
+    const hr = mulberry32(20261110);
+    const hInt = (min: number, max: number) => Math.floor(hr() * (max - min + 1)) + min;
+    const past: Contract[] = [];
+    const add = (c: Omit<Contract, "id" | "no">) => {
+      const item: Contract = { ...c, id: `ctp-${past.length + 1}`, no: contractNo("CT", c.start, nextSeq(`ct-${parseISODate(c.start).getFullYear()}`)) };
+      past.push(item);
+      return item;
+    };
+    // สัญญาก่อนหน้าที่จบวันก่อน [next] เริ่ม — ยาว [months] เดือน
+    const before = (next: string, months: number, gapDays = 0) => {
+      const end = addDays(next, -1 - gapDays);
+      return { start: addDays(addMonths(end, -months), 1), end };
+    };
+
+    // 1) ต่อสัญญา : ราวครึ่งหนึ่งของสัญญารายเดือน + ไอศกรีมกะทิในลานรายวัน
+    for (const c of contracts) {
+      if (c.kind !== "contract") continue;
+      const iceCream = c.term === "daily" && c.shared && c.days?.length === 5;
+      if (c.term !== "monthly" && !iceCream) continue;
+      if (!iceCream && hr() > 0.5) continue;
+      let next = c;
+      const times = iceCream ? 1 : hr() < 0.4 ? 2 : 1;
+      for (let i = 0; i < times; i++) {
+        const prev = add({ ...before(next.start, next.term === "daily" ? 6 : 12), kind: "contract", customerId: c.customerId, areaIds: c.areaIds, rate: next.rate - (c.term === "monthly" ? 100 : 0), term: c.term, deposit: c.deposit, days: c.days, shared: c.shared, cancelDate: undefined });
+        next.prevId = prev.id;
+        next = prev;
+      }
+    }
+
+    // 2) ผู้เช่ารายเก่า : ล็อกว่าง (หรือมีแค่ใบเสนอราคาจองไว้) บางล็อกเพิ่งมีคนย้ายออก / ล็อกที่มีผู้เช่าแล้วบางล็อกเคยเป็นของร้านอื่น
+    const rented = new Set(contracts.filter((c) => c.kind === "contract").flatMap((c) => c.areaIds));
+    const startOf = new Map<string, string>();
+    for (const c of [...contracts, ...past]) {
+      if (c.kind !== "contract") continue;
+      for (const id of c.areaIds) if (!startOf.has(id) || c.start < startOf.get(id)!) startOf.set(id, c.start);
+    }
+    const dailyPatterns = [[1, 3, 5], [6, 7], [2, 4], [], [3, 6]];
+    let former = 0;
+    for (const area of areas) {
+      if (former >= formerShops.length) break;
+      const free = !rented.has(area.id);
+      if (hr() > (free ? 0.75 : 0.18)) continue;
+      const shop = formerShops[former++];
+      const custSeq = nextSeq("customer");
+      const span = free ? { start: addMonths(today, -hInt(7, 12)), end: addDays(today, -hInt(20, 70)) } : before(startOf.get(area.id)!, area.term === "daily" ? 6 : 12, hInt(3, 25));
+      customers.push({
+        id: `c-${custSeq}`,
+        custNo: `C${String(custSeq).padStart(4, "0")}`,
+        name: shop.owner,
+        shop: shop.shop,
+        phone: `08${hInt(1, 9)}-${hInt(100, 999)}-${String(hInt(0, 9999)).padStart(4, "0")}`,
+        email: `${shop.owner.en.split(" ")[0].toLowerCase()}.${custSeq}@mail.demo`,
+        idCard: `${hInt(1, 5)}-${hInt(1000, 9999)}-${hInt(10000, 99999)}-${hInt(10, 99)}-${hInt(1, 9)}`,
+        type: "person",
+        address: label("อ.เมือง จ.เชียงใหม่", "Mueang, Chiang Mai"),
+        since: span.start,
+      });
+      add({ ...span, kind: "contract", customerId: `c-${custSeq}`, areaIds: [area.id], rate: area.rate, term: area.term, deposit: area.term === "monthly" ? area.rate * 2 : 1000, days: area.term === "daily" ? dailyPatterns[hInt(0, dailyPatterns.length - 1)] : undefined });
+    }
+    return past;
   }
 
   // ── บัญชีรับชำระของสาขา ──
@@ -411,9 +545,10 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
         }
       });
     } else {
-      // ลานรายวัน : บิลรายวันย้อนหลัง 7 วัน เก็บเงินสดผ่านเครื่อง handheld
+      // ลานรายวัน : บิลรายวันย้อนหลัง 7 วัน (เฉพาะวันที่สัญญาขายและตลาดเปิด) เก็บเงินสดผ่านเครื่อง handheld
       for (let back = 6; back >= 0; back--) {
         const day = addDays(today, -back);
+        if (day < contract.start || !sellsOn(contract, day) || closedDates.includes(day)) continue;
         const invoice: Invoice = {
           id: `iv-${invoices.length + 1}`,
           no: docNo("IV", day, nextSeq(`iv-${day.slice(0, 7)}`)),
@@ -441,6 +576,7 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
     ["B", label("ท่อน้ำรั่วใต้แผง", "Leaking pipe"), label("น้ำซึมจากข้อต่อท่อใต้เคาน์เตอร์", "Water seeping from a joint under the counter"), "pending"],
     ["C", label("ปลั๊กไฟชำรุด", "Broken outlet"), label("เต้ารับมีรอยไหม้ ใช้งานไม่ได้", "Socket is scorched and unusable"), "done"],
     ["D", label("ผ้าใบหลังคาขาด", "Torn canopy"), label("ผ้าใบด้านหน้าขาดเมื่อพายุเมื่อวาน", "Front canopy torn in yesterday's storm"), "pending"],
+    ["E", label("ปลั๊กพ่วงลานรายวันช็อต", "Shorted power strip"), label("ปลั๊กพ่วงกลางลานมีไฟรั่ว ปิดเบรกเกอร์ไว้ก่อน", "The shared power strip leaks current — breaker switched off for now"), "pending"],
   ];
   const tickets: MaintenanceTicket[] = ticketPlan.map(([zone, title, detail, status], i) => {
     const occupied = contracts.filter((c) => c.kind === "contract").flatMap((c) => c.areaIds).filter((id) => id.startsWith(`a-${zone}`));
@@ -711,11 +847,14 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
       taxId: "0-5055-6XXXX-XX-X",
       phone: "053-000-000",
       nearExpireDays: 30,
+      openDays: [],
+      closedDates,
     },
     zones,
     areas,
     customers,
     contracts,
+    pastContracts,
     invoices,
     receipts,
     accounts,

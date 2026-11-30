@@ -68,6 +68,32 @@ export const shopsByZone: Record<string, ShopSeed[]> = {
   ],
 };
 
+/** ผู้เช่ารายที่สองบนล็อกพื้นที่แชร์ของลานรายวัน — host = index ร้านใน shopsByZone.E ที่ใช้ล็อกร่วมกัน */
+export const sharedVendors: (ShopSeed & { host: number; days: number[] })[] = [
+  { ...s("พวงมาลัยยายบุญ", "Grandma Boon Garlands", "บุญเรือน ดอกแก้ว", "Boonruean Dokkaew"), host: 0, days: [6, 7] },
+  { ...s("ขนมโตเกียวน้องบีม", "Nong Beam Tokyo Pancakes", "บีม ใจหวาน", "Beam Jaiwan"), host: 2, days: [6, 7] },
+];
+
+/** ผู้เช่ารายเก่าที่หมดสัญญาและย้ายออกไปแล้ว (อยู่ในประวัติของล็อก) */
+export const formerShops: ShopSeed[] = [
+  s("น้ำเต้าหู้ลุงเปี๊ยก", "Uncle Piak Soy Milk", "เปี๊ยก ศรีวงศ์", "Piak Sriwong"),
+  s("ขนมครกสิงคโปร์", "Singapore Kanom Krok", "อัมพร ใจซื่อ", "Amphorn Jaisue"),
+  s("ข้าวเหนียวมะม่วงป้านิด", "Auntie Nid Mango Sticky Rice", "นิด สายบัว", "Nid Saibua"),
+  s("ผ้าพันคอใยกัญชง", "Hemp Scarves", "เอื้อง ดอยงาม", "Ueang Doingam"),
+  s("ไข่ปิ้งยายคำ", "Grandma Kham Grilled Eggs", "คำแปง ไชยมงคล", "Khampaeng Chaimongkol"),
+  s("ซ่อมรองเท้าลุงสม", "Uncle Som Shoe Repair", "สมบัติ เย็บดี", "Sombat Yepdee"),
+  s("ชาไข่มุกน้องเฟิร์น", "Nong Fern Bubble Tea", "เฟิร์น บุญยืน", "Fern Boonyuen"),
+];
+
+/** ชื่อแนะนำในฟอร์มทำสัญญา/เสนอราคาจากตารางเช่าตามช่วงเวลา */
+export const walkInShops: ShopSeed[] = [
+  s("ผัดไทยกุ้งสดพี่หนิง", "P'Ning Pad Thai", "หนิง ทองสุข", "Ning Thongsuk"),
+  s("น้ำมะพร้าวเผาลุงดำ", "Uncle Dam Roasted Coconut", "ดำรง มะลิซ้อน", "Damrong Malison"),
+  s("โรตีสายไหมป้าเพ็ญ", "Auntie Pen Roti Sai Mai", "เพ็ญ บุญมาก", "Pen Boonmak"),
+  s("ปลาหมึกย่างน้องต้อม", "Nong Tom Grilled Squid", "ต้อม ศรีสวัสดิ์", "Tom Srisawat"),
+  s("สบู่สมุนไพรแม่ริม", "Mae Rim Herbal Soap", "ริมทิพย์ คำมา", "Rimthip Khamma"),
+];
+
 /** ลูกค้าที่อยู่ระหว่างเสนอราคา (ยังไม่เป็นผู้เช่า) */
 export const prospects: ShopSeed[] = [
   s("ชานมไข่มุกบับเบิ้ลดี", "Bubble Dee Milk Tea", "พิมพ์ชนก ใจสว่าง", "Pimchanok Jaisawang"),

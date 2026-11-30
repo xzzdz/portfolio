@@ -2,8 +2,20 @@
 // สถานะพื้นที่ยึดกติกาเดียวกับระบบจริง : สัญญา → เช่าอยู่/ใกล้หมด/หมดสัญญา,
 // ใบเสนอราคา → เสนอราคา/เสนอราคา(มัดจำ), ไม่มีอะไรผูก → ว่าง
 
-import { daysBetween } from "@/lib/format";
+import { addDays, daysBetween } from "@/lib/format";
 import type { Area, AreaStatus, Contract, DemoData, Invoice, MeterReading } from "./data/types";
+
+/**
+ * วันสุดท้ายที่เลือกได้ตอนกำหนดวันยกเลิกสัญญาล่วงหน้า (#237 ขยายจาก 50 เป็น 90 วัน)
+ * วันสิ้นสุดสัญญา + 90 วัน / ไม่มีวันสิ้นสุด หรือ +90 วันแล้วยังเลยวันนี้ไปแล้ว → วันนี้ + 90 วัน · วันที่ 90 เลือกได้
+ */
+export const CANCEL_WINDOW_DAYS = 90;
+export function scheduledCancelLastDate(today: string, end?: string) {
+  const fallback = addDays(today, CANCEL_WINDOW_DAYS);
+  if (!end) return fallback;
+  const fromContract = addDays(end, CANCEL_WINDOW_DAYS);
+  return fromContract < today ? fallback : fromContract;
+}
 
 export const invoiceSubtotal = (iv: Invoice) => iv.items.reduce((sum, it) => sum + it.amount, 0);
 export const invoiceAmount = (iv: Invoice) => invoiceSubtotal(iv) - iv.discount;

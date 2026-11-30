@@ -1,10 +1,10 @@
 "use client";
 
-import { Banknote, FileText, History, Loader2, Plus, Printer, QrCode, ReceiptText, Timer, Wallet, Wrench } from "lucide-react";
+import { Banknote, CalendarX2, FileText, History, Loader2, Plus, Printer, QrCode, ReceiptText, Timer, Wallet, Wrench } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { daysBetween, money, shortDate, time } from "@/lib/format";
-import { contractStatus, fineOf, invoiceAmount, invoiceState, invoiceSubtotal } from "../../selectors";
+import { addDays, daysBetween, money, shortDate, time } from "@/lib/format";
+import { CANCEL_WINDOW_DAYS, contractStatus, fineOf, invoiceAmount, invoiceState, invoiceSubtotal, scheduledCancelLastDate } from "../../selectors";
 import { BankLogo } from "../../shared/BankLogo";
 import { ThaiQr } from "../../shared/ThaiQr";
 import { useDemoStore } from "../../store";
@@ -12,6 +12,7 @@ import { useDemoIndex } from "../../useIndex";
 import { useAdmin } from "../AdminContext";
 import { DocumentModal } from "../ui/Document";
 import { Badge, Btn, ChannelBadge, DrawerFrame, Field, InvoiceBadge, ModalFrame, StatusBadge, Tabs } from "../ui/kit";
+import { MiniCalendar } from "./timeline/TimelineDialogs";
 
 /** รายละเอียดล็อก (เปิดจากผังพื้นที่) */
 export function AreaDrawer({ areaId }: { areaId: string }) {
@@ -95,7 +96,7 @@ export function AreaDrawer({ areaId }: { areaId: string }) {
               {isContract && <span className="ml-1 text-[11.5px] font-normal text-slate-500">({t("{n} วัน", { n: daysBetween(today, contract.end) })})</span>}
             </Field>
             <Field label={t("เงินประกัน")}>฿{money(contract.deposit)}</Field>
-            {contract.cancelDate && <Field label={t("แจ้งยกเลิก ล่วงหน้า")}>{shortDate(contract.cancelDate, lang)}</Field>}
+            {isContract ? <CancelField contractId={contract.id} /> : contract.cancelDate && <Field label={t("แจ้งยกเลิก ล่วงหน้า")}>{shortDate(contract.cancelDate, lang)}</Field>}
           </div>
           {isContract && (
             <div className="mt-4 rounded-xl bg-[#F4F4EC] p-3 text-[12.5px]">
@@ -171,6 +172,7 @@ export function TenantDrawer({ contractId, initialTab = "info" }: { contractId: 
               ฿{money(contract.rate)} / {contract.term === "daily" ? t("วัน") : t("เดือน")}
             </Field>
             <Field label={t("เงินประกัน")}>฿{money(contract.deposit)}</Field>
+            {contract.kind === "contract" && <CancelField contractId={contract.id} />}
             <Field label={t("ประเภท")}>{customer.type === "company" ? t("นิติบุคคล") : t("บุคคลธรรมดา")}</Field>
             <Field label={t("อีเมล")}>{customer.email}</Field>
             <Field label={t("ที่อยู่")}>{d(customer.address)}</Field>
@@ -213,6 +215,95 @@ export function TenantDrawer({ contractId, initialTab = "info" }: { contractId: 
         )}
       </div>
     </DrawerFrame>
+  );
+}
+
+/** แถว "แจ้งยกเลิก ล่วงหน้า" ในแผงสัญญา + ปุ่มกำหนด/แก้วัน */
+function CancelField({ contractId }: { contractId: string }) {
+  const { t, lang, openModal } = useAdmin();
+  const idx = useDemoIndex();
+  const contract = idx.contractById.get(contractId)!;
+  return (
+    <Field label={t("แจ้งยกเลิก ล่วงหน้า")}>
+      <span className="inline-flex items-center gap-2">
+        {contract.cancelDate ? shortDate(contract.cancelDate, lang) : <span className="font-normal text-slate-400">-</span>}
+        <button type="button" onClick={() => openModal(<CancelScheduleModal contractId={contractId} />)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-leaf-700 hover:underline">
+          <CalendarX2 className="size-3.5" />
+          {contract.cancelDate ? t("แก้ไข") : t("กำหนดวัน")}
+        </button>
+      </span>
+    </Field>
+  );
+}
+
+/**
+ * กำหนดวันยกเลิกสัญญาล่วงหน้า — เลือกได้ตั้งแต่วันนี้ถึงวันสิ้นสุดสัญญา + 90 วัน (#237 เดิมได้แค่ + 50 วัน)
+ * วันที่เคยแจ้งไว้นอกช่วง → เปิดมาที่วันใกล้สุดในช่วงแทน
+ */
+export function CancelScheduleModal({ contractId }: { contractId: string }) {
+  const { t, d, lang, toast, closeModal, staff } = useAdmin();
+  const idx = useDemoIndex();
+  const today = useDemoStore((s) => s.today);
+  const scheduleCancel = useDemoStore((s) => s.scheduleCancel);
+  const contract = idx.contractById.get(contractId)!;
+  const customer = idx.customerById.get(contract.customerId)!;
+  const last = scheduledCancelLastDate(today, contract.end);
+  const fromEnd = last === addDays(contract.end, CANCEL_WINDOW_DAYS);
+  const clamp = (day: string) => (day < today ? today : day > last ? last : day);
+  const [day, setDay] = useState(() => clamp(contract.cancelDate ?? contract.end));
+  const [note, setNote] = useState(contract.cancelNote ? d(contract.cancelNote) : "");
+
+  const save = (date: string | null) => {
+    scheduleCancel(contract.id, date, { note: note.trim() ? { th: note.trim(), en: note.trim() } : undefined, staff: staff.th });
+    toast(date ? t("บันทึกวันยกเลิกล่วงหน้า {date} แล้ว", { date: shortDate(date, lang) }) : t("ยกเลิกการแจ้งยกเลิกแล้ว"), "success");
+    closeModal();
+  };
+
+  return (
+    <ModalFrame
+      title={t("แจ้งยกเลิกสัญญาล่วงหน้า")}
+      subtitle={`${contract.no} · ${d(customer.shop)}`}
+      icon={CalendarX2}
+      footer={
+        <>
+          {contract.cancelDate && (
+            <Btn variant="danger" className="mr-auto" onClick={() => save(null)}>
+              {t("ยกเลิกการแจ้ง")}
+            </Btn>
+          )}
+          <Btn variant="outline" onClick={closeModal}>
+            {t("ปิด")}
+          </Btn>
+          <Btn icon={CalendarX2} onClick={() => save(day)}>
+            {t("บันทึก")}
+          </Btn>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2 text-[12.5px]">
+          <div className="rounded-xl bg-[#F4F4EC] px-3 py-2">
+            <div className="text-slate-500">{t("วันสิ้นสุดสัญญา")}</div>
+            <div className="font-bold text-slate-800">{shortDate(contract.end, lang)}</div>
+          </div>
+          <div className="rounded-xl bg-leaf-50 px-3 py-2 ring-1 ring-leaf-200">
+            <div className="text-leaf-800">{t("เลือกได้ถึง")}</div>
+            <div className="font-bold text-leaf-900">
+              {shortDate(last, lang)} <span className="font-medium text-leaf-700">({fromEnd ? t("สิ้นสุดสัญญา + {n} วัน", { n: CANCEL_WINDOW_DAYS }) : t("วันนี้ + {n} วัน", { n: CANCEL_WINDOW_DAYS })})</span>
+            </div>
+          </div>
+        </div>
+        <MiniCalendar month={day} start={day} end={day} today={today} enabled={(x) => x >= today && x <= last} onPick={setDay} />
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-[13px]">
+          <span className="text-slate-500">{t("วันที่มีผล")}</span>
+          <b className="text-slate-900">{shortDate(day, lang)}</b>
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-semibold text-slate-500">{t("เหตุผล (ไม่บังคับ)")}</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("เช่น ย้ายไปขายที่อื่น")} className="h-9 w-full rounded-lg border border-slate-300 px-3 text-[13px] outline-none focus:border-leaf-500 focus:ring-1 focus:ring-leaf-500/40" />
+        </label>
+      </div>
+    </ModalFrame>
   );
 }
 

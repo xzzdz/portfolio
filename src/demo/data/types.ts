@@ -18,6 +18,10 @@ export interface Market {
   phone: string;
   /** วันเริ่มเตือน "ใกล้หมดสัญญา" ก่อนวันสิ้นสุด */
   nearExpireDays: number;
+  /** วันที่ตลาดเปิด 1 = จันทร์ … 7 = อาทิตย์ (ว่าง = เปิดทุกวัน) */
+  openDays: number[];
+  /** วันปิดพิเศษ เช่น วันล้างตลาด (ระบบจริงตั้งได้ 5 วัน) */
+  closedDates: string[];
 }
 
 export interface Zone {
@@ -72,6 +76,14 @@ export interface Contract {
   deposit: number;
   /** วันที่แจ้งยกเลิกสัญญาล่วงหน้า */
   cancelDate?: string;
+  /** เหตุผลที่แจ้งยกเลิก */
+  cancelNote?: L;
+  /** วันขายในสัปดาห์ 1 = จันทร์ … 7 = อาทิตย์ (ว่าง/ไม่มี = ขายทุกวัน) */
+  days?: number[];
+  /** พื้นที่แชร์ — ล็อกเดียวกันมีผู้เช่าได้หลายรายคนละวัน */
+  shared?: boolean;
+  /** สัญญาที่สัญญานี้ต่อมา (สายต่อสัญญา) */
+  prevId?: string;
 }
 
 export type InvoiceItemKind = "rent" | "common" | "water" | "electric" | "trash" | "fine";
@@ -287,6 +299,8 @@ export interface DemoData {
   areas: Area[];
   customers: Customer[];
   contracts: Contract[];
+  /** สัญญาที่จบและปิดไปแล้ว — ใช้กับประวัติของล็อกในตารางเช่าตามช่วงเวลา */
+  pastContracts: Contract[];
   invoices: Invoice[];
   receipts: Receipt[];
   accounts: PaymentAccount[];

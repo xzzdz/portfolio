@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, Map as MapIcon, Store, Wrench } from "lucide-react";
+import { CalendarRange, LayoutGrid, Map as MapIcon, Store, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { money, shortDate } from "@/lib/format";
@@ -12,16 +12,26 @@ import { useDemoIndex } from "../../useIndex";
 import { useAdmin } from "../AdminContext";
 import { Badge, PageHeader, Panel, SearchInput, Tabs } from "../ui/kit";
 import { AreaDrawer } from "./shared";
+import { TimelineView } from "./timeline/TimelineView";
+
+type AreaView = "plan" | "timeline" | "grid";
 
 export function AreaPage() {
-  const { t, d, lang, params, openDrawer } = useAdmin();
+  const { t, d, lang, params, openDrawer, recall, remember } = useAdmin();
   const zones = useDemoStore((s) => s.zones);
   const areas = useDemoStore((s) => s.areas);
   const idx = useDemoIndex();
-  const [zoneId, setZoneId] = useState("all");
+  const [zoneId, setZoneId] = useState(params.zone ?? "all");
   const [status, setStatus] = useState<AreaStatus | "all">((params.status as AreaStatus) ?? "all");
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<"grid" | "plan">("plan");
+  // มุมมองล่าสุดจำไว้ตอนออกไปหน้าอื่นแล้วกลับมา
+  const [view, setViewState] = useState<AreaView>(() => (params.view as AreaView) ?? (recall("area-view") as AreaView) ?? "plan");
+  const setView = (v: AreaView) => {
+    setViewState(v);
+    remember("area-view", v);
+  };
+  // ตารางเช่าตามช่วงเวลาต้องเลือกโซนเสมอ (ไม่มี "ทั้งหมด") — ด้านบนเป็นทั้งหมด = ลานรายวัน
+  const timelineZone = zoneId !== "all" ? zoneId : ((recall("timeline-zone") as string | undefined) ?? "z-E");
 
   const q = query.trim().toLowerCase();
   const matchQuery = (a: Area) => {
@@ -34,27 +44,47 @@ export function AreaPage() {
   const matches = (a: Area) => scoped.includes(a) && (status === "all" || idx.statusOfArea(a) === status);
   const visible = scoped.filter(matches);
 
+  const header = (
+    <PageHeader
+      title={t("พื้นที่เช่า")}
+      subtitle={t("ผังล็อก {n} พื้นที่ · สีบอกสถานะสัญญา (ชุดสีเดียวกับเครื่อง Handheld)", { n: areas.length })}
+      icon={Store}
+      actions={
+        <div className="flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+          {(
+            [
+              ["plan", MapIcon, t("Floorplans แผนผังพื้นที่")],
+              ["timeline", CalendarRange, t("ตารางเช่าตามช่วงเวลา")],
+              ["grid", LayoutGrid, t("มุมมองการ์ด")],
+            ] as const
+          ).map(([v, Icon, label]) => (
+            <button key={v} type="button" onClick={() => setView(v)} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold", view === v ? "bg-leaf-600 text-white" : "text-slate-600 hover:bg-slate-100")}>
+              <Icon className="size-4" /> {label}
+            </button>
+          ))}
+        </div>
+      }
+    />
+  );
+
+  if (view === "timeline") {
+    return (
+      <div className="space-y-4">
+        {header}
+        <TimelineView
+          initialZone={timelineZone}
+          onZoneChange={(z) => {
+            setZoneId(z);
+            remember("timeline-zone", z);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <PageHeader
-        title={t("พื้นที่เช่า")}
-        subtitle={t("ผังล็อก {n} พื้นที่ · สีบอกสถานะสัญญา (ชุดสีเดียวกับเครื่อง Handheld)", { n: areas.length })}
-        icon={Store}
-        actions={
-          <div className="flex rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
-            {(
-              [
-                ["plan", MapIcon, t("Floorplans แผนผังพื้นที่")],
-                ["grid", LayoutGrid, t("มุมมองการ์ด")],
-              ] as const
-            ).map(([v, Icon, label]) => (
-              <button key={v} type="button" onClick={() => setView(v)} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold", view === v ? "bg-leaf-600 text-white" : "text-slate-600 hover:bg-slate-100")}>
-                <Icon className="size-4" /> {label}
-              </button>
-            ))}
-          </div>
-        }
-      />
+      {header}
 
       <Panel bodyClass="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -125,7 +155,8 @@ function Chip({ label, count, active, status, onClick }: { label: string; count:
       className={cn("flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition", !active && "border-slate-200 bg-white text-slate-600 hover:border-slate-300")}
       style={active ? { background: p?.bg ?? "#E6F2D6", borderColor: p?.fg ?? "#6E9B3E", color: p?.strong ?? "#2E4219" } : undefined}
     >
-      {p && <span className="size-2.5 rounded-full" style={{ background: p.fg }} />}
+      {/* สี่เหลี่ยมสีแทนจุด — ปุ่มสถานะเป็นคำอธิบายสีในตัว (สีพื้นอ่อนจึงมีขอบสีเข้ม) */}
+      {p && <span className="size-3.5 shrink-0 rounded-[3px] border-[1.5px]" style={{ background: p.bg, borderColor: p.fg }} />}
       {label}
       <span className="rounded-full bg-black/5 px-1.5 text-[11px]">{count}</span>
     </button>

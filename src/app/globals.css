@@ -47,6 +47,9 @@
   --animate-pop: pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
   --animate-scan-line: scan-line 1.8s ease-in-out infinite alternate;
   --animate-rise: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-page-in: page-in 220ms cubic-bezier(0.33, 1, 0.68, 1) both;
+  --animate-sb-pill: sb-pill 7s cubic-bezier(0.2, 0, 0, 1) infinite;
+  --animate-sb-pill-inner: sb-pill-inner 7s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 
 @keyframes sheet-up {
@@ -128,6 +131,103 @@
   to {
     transform: translate(40px, -60px) rotate(8deg);
     opacity: 0;
+  }
+}
+/* ตารางเช่าตามช่วงเวลา : แผงขวาเข้า = เลื่อนเร็วแล้วชะลอจนนิ่ง / ออก = ทึบช่วงแรก แล้วจางตอนพ้นจอ */
+@keyframes tl-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes tl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tl-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes tl-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tl-swap {
+  from {
+    opacity: 0;
+    transform: translateX(3.5%);
+  }
+}
+@keyframes tl-stagger {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes tl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes tl-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+/* เว็บแอดมิน : หน้าใหม่จางเข้า + ลอยขึ้น 8px / ป้ายชื่อเมนูตอนแถบเมนูย่อ */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+/* ภาพประกอบแถบเมนู (หน้าเจาะลึก) : ไฮไลต์เลื่อน 0 → 3 → 1 → 0 แถวละ 36px ส่วนรายการข้างในเลื่อนสวนทางเท่ากัน */
+@keyframes sb-pill {
+  0%,
+  16% {
+    transform: translateY(0);
+  }
+  30%,
+  46% {
+    transform: translateY(108px);
+  }
+  60%,
+  76% {
+    transform: translateY(36px);
+  }
+  90%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes sb-pill-inner {
+  0%,
+  16% {
+    transform: translateY(0);
+  }
+  30%,
+  46% {
+    transform: translateY(-108px);
+  }
+  60%,
+  76% {
+    transform: translateY(-36px);
+  }
+  90%,
+  100% {
+    transform: translateY(0);
   }
 }
 @keyframes pulse-ring {

@@ -16,12 +16,26 @@ export type WebAdminDemoProps = {
   height?: number;
   framed?: boolean;
   initialPage?: AdminPage;
+  /** พารามิเตอร์ของหน้าแรกที่เปิด เช่น { view: "timeline", zone: "z-E" } */
+  initialParams?: Record<string, string>;
+  /** อ่านหน้า/มุมมองเริ่มต้นจาก query ของ URL (?page=area&view=timeline) — ใช้กับหน้าเดโม่เต็มจอ */
+  fromUrl?: boolean;
   className?: string;
 };
 
-export default function WebAdminDemo({ locale, height = 820, framed = true, initialPage, className }: WebAdminDemoProps) {
+const adminPages: AdminPage[] = ["home", "area", "tenant", "account", "verify", "manage", "report", "registry", "setting"];
+
+export default function WebAdminDemo({ locale, height = 820, framed = true, initialPage, initialParams, fromUrl, className }: WebAdminDemoProps) {
   const box = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  // เดโม่เรนเดอร์ฝั่งเบราว์เซอร์อย่างเดียว (ssr: false) อ่าน URL ตอนสร้างได้เลย
+  const [start] = useState(() => {
+    if (!fromUrl) return { page: initialPage, params: initialParams };
+    const q = new URLSearchParams(window.location.search);
+    const page = adminPages.find((p) => p === q.get("page")) ?? initialPage;
+    const params = Object.fromEntries([...q.entries()].filter(([k]) => k !== "page"));
+    return { page, params: Object.keys(params).length ? params : initialParams };
+  });
 
   useEffect(() => {
     const el = box.current;
@@ -41,7 +55,7 @@ export default function WebAdminDemo({ locale, height = 820, framed = true, init
       )}
       <div style={{ height: height * zoom }}>
         <div className="origin-top-left" style={{ zoom, width: DESIGN_W, height }}>
-          <AdminProvider initialLang={locale} initialPage={initialPage}>
+          <AdminProvider initialLang={locale} initialPage={start.page} initialParams={start.params}>
             {framed ? (
               <BrowserFrame>
                 <AdminShell />

@@ -27,6 +27,12 @@ type Ctx = {
   openModal: (node: ReactNode, opts?: { wide?: boolean; xl?: boolean }) => void;
   closeModal: () => void;
   staff: L;
+  /** ชั้นลอยเหนือเนื้อหา (ใต้แถบบน) สำหรับแผงที่ไม่บังทั้งจอ เช่น แผงรายละเอียดของตารางเช่าตามช่วงเวลา */
+  overlay: HTMLElement | null;
+  setOverlay: (el: HTMLElement | null) => void;
+  /** ค่าที่หน้าต่างๆ จำไว้ตอนออกไปหน้าอื่นแล้วกลับมา (อยู่ตลอดอายุของเดโม่ตัวนี้) */
+  recall: (key: string) => unknown;
+  remember: (key: string, value: unknown) => void;
 };
 
 const AdminCtx = createContext<Ctx | null>(null);
@@ -39,14 +45,18 @@ export function useAdmin() {
 
 export const ADMIN_STAFF: L = { th: "มะลิ วงศ์คำ", en: "Mali Wongkham" };
 
-export function AdminProvider({ children, initialLang, initialPage = "home" }: { children: ReactNode; initialLang: Locale; initialPage?: AdminPage }) {
+export function AdminProvider({ children, initialLang, initialPage = "home", initialParams }: { children: ReactNode; initialLang: Locale; initialPage?: AdminPage; initialParams?: Record<string, string> }) {
   const [lang, setLang] = useState<Locale>(initialLang);
   const [page, setPage] = useState<AdminPage>(initialPage);
-  const [params, setParams] = useState<Record<string, string>>({});
+  const [params, setParams] = useState<Record<string, string>>(initialParams ?? {});
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [drawer, setDrawer] = useState<ReactNode | null>(null);
   const [modal, setModal] = useState<{ node: ReactNode; wide?: boolean; xl?: boolean } | null>(null);
+  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
+  const memo = useRef(new Map<string, unknown>());
+  const recall = useCallback((key: string) => memo.current.get(key), []);
+  const remember = useCallback((key: string, value: unknown) => void memo.current.set(key, value), []);
   const seq = useRef(0);
 
   const t = useCallback((th: string, vars?: Record<string, string | number>) => adminTranslate(lang, th, vars), [lang]);
@@ -85,8 +95,12 @@ export function AdminProvider({ children, initialLang, initialPage = "home" }: {
       openModal: (node, opts) => setModal({ node, wide: opts?.wide, xl: opts?.xl }),
       closeModal: () => setModal(null),
       staff: ADMIN_STAFF,
+      overlay,
+      setOverlay,
+      recall,
+      remember,
     }),
-    [lang, t, d, page, params, go, sidebarOpen, toasts, toast, drawer, modal],
+    [lang, t, d, page, params, go, sidebarOpen, toasts, toast, drawer, modal, overlay, recall, remember],
   );
 
   return <AdminCtx.Provider value={value}>{children}</AdminCtx.Provider>;

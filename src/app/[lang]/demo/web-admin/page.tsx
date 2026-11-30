@@ -28,7 +28,8 @@ export default async function WebAdminDemoPage({ params }: PageProps<"/[lang]/de
       </div>
       <main className="mx-auto max-w-[1400px] px-4 pb-10">
         <div className="aspect-[1280/860] w-full">
-          <WebAdminEmbed locale={lang} height={860} />
+          {/* ลิงก์เปิดหน้า/มุมมองที่ต้องการได้ เช่น ?page=area&view=timeline */}
+          <WebAdminEmbed locale={lang} height={860} fromUrl />
         </div>
       </main>
     </div>

@@ -22,7 +22,7 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useDemoStore } from "../store";
 import { useAdmin, type AdminPage } from "./AdminContext";
@@ -61,34 +61,74 @@ const pages: Record<AdminPage, () => React.ReactNode> = {
 };
 
 export function AdminShell() {
-  const { page, sidebarOpen, drawer, closeDrawer, modal, closeModal } = useAdmin();
-  const Page = pages[page];
+  const { drawer, closeDrawer, modal, closeModal, setOverlay } = useAdmin();
   useSlipReader();
   return (
     <div className="flex h-full flex-col bg-[#EDEFF3] font-sans text-slate-800">
       <TopBar />
-      <div className="relative flex min-h-0 flex-1">
+      <div className="group/shell relative flex min-h-0 flex-1">
         <Sidebar />
-        <main className={cn("thin-scroll min-w-0 flex-1 overflow-y-auto px-6 py-5 transition-[padding]", !sidebarOpen && "pl-6")}>
-          <div key={page} className="animate-fade-in">
-            <Page />
-          </div>
+        <main className="thin-scroll min-w-0 flex-1 overflow-y-auto px-6 py-5">
+          <PageSwitcher />
         </main>
 
+        {/* ชั้นลอยสำหรับแผงที่ไม่มีฉากหลังบัง (หน้าจอข้างใต้ยังกดต่อได้) */}
+        <div ref={setOverlay} className="pointer-events-none absolute inset-0 z-20 overflow-hidden" />
+
         {drawer && (
-          <div className="absolute inset-0 z-30">
+          <div data-admin-layer="drawer" className="absolute inset-0 z-30">
             <button type="button" aria-label="close" onClick={closeDrawer} className="absolute inset-0 animate-fade-in bg-slate-900/25" />
             <aside className="absolute inset-y-0 right-0 w-[460px] max-w-[92%] animate-[push-in_220ms_ease-out] border-l border-slate-200 bg-white shadow-2xl">{drawer}</aside>
           </div>
         )}
         {modal && (
-          <div className="absolute inset-0 z-40 grid place-items-center p-6">
+          <div data-admin-layer="modal" className="absolute inset-0 z-40 grid place-items-center p-6">
             <button type="button" aria-label="close" onClick={closeModal} className="absolute inset-0 animate-fade-in bg-slate-900/40" />
             <div className={cn("relative flex max-h-full w-full animate-pop flex-col overflow-hidden rounded-2xl bg-white shadow-2xl", modal.xl ? "h-full max-w-[1060px]" : modal.wide ? "max-w-[920px]" : "max-w-[520px]")}>{modal.node}</div>
           </div>
         )}
         <Toasts />
       </div>
+    </div>
+  );
+}
+
+/**
+ * เปลี่ยนหน้าแบบเดียวกับ Chao_PageSwitcher ของระบบจริง:
+ * หน้าเดิมจางออก (140ms) ระหว่างที่แถบเมนูเลื่อน → เว้นว่างหนึ่งเฟรม → ค่อยสร้างหน้าใหม่ แล้วจางเข้า + ลอยขึ้น 8px (220ms)
+ * ระหว่างเปลี่ยนกดอะไรไม่ได้ / กดกลับหน้าเดิมระหว่างจางออก = หน้าเดิมจางกลับเข้ามา (state ยังอยู่)
+ */
+function PageSwitcher() {
+  const { page } = useAdmin();
+  const [shown, setShown] = useState<AdminPage | null>(page);
+  const [entering, setEntering] = useState(false);
+  const leaving = page !== shown;
+
+  useEffect(() => {
+    if (!leaving) return;
+    if (shown) {
+      const timer = window.setTimeout(() => setShown(null), 140);
+      return () => window.clearTimeout(timer);
+    }
+    // เฟรมว่างได้วาดไปแล้ว — หน้าที่สร้างนานไม่ไปหยุดแอนิเมชันของแถบเมนูกลางทาง
+    const frame = requestAnimationFrame(() => {
+      setShown(page);
+      setEntering(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [leaving, shown, page]);
+
+  useEffect(() => {
+    if (!entering) return;
+    const timer = window.setTimeout(() => setEntering(false), 220);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
+
+  const Page = shown ? pages[shown] : null;
+  const content = useMemo(() => (Page ? <Page /> : null), [Page]);
+  return (
+    <div key={shown ?? "blank"} className={cn(leaving ? "pointer-events-none opacity-0 transition-opacity duration-[140ms] ease-[cubic-bezier(0.32,0,0.67,0)]" : entering ? "pointer-events-none animate-page-in" : "transition-opacity duration-[220ms] ease-[cubic-bezier(0.33,1,0.68,1)]")}>
+      {content}
     </div>
   );
 }
@@ -205,42 +245,94 @@ function TopBar() {
   );
 }
 
+/** ระยะห่างระหว่างแถวเมนู (สูง 40 + ช่องไฟ 2) — ใช้วางแถบไฮไลต์ */
+const MENU_ROW = 42;
+/** เส้นโค้งแบบ easeInOutCubicEmphasized ของ Flutter (ประมาณด้วย cubic-bezier) */
+const EMPHASIZED = "ease-[cubic-bezier(0.2,0,0,1)]";
+
+/**
+ * แถบเมนูแบบ Chao_SideBar ของระบบจริง
+ * - แถบไฮไลต์เลื่อนไปหาเมนูที่กด (360ms) ตัวอักษรในแถบเป็นอีกชั้นที่ตัดตามขอบแถบ → สีตัวอักษรเปลี่ยนตรงขอบแถบพอดีระหว่างเลื่อน
+ * - ☰ ย่อเหลือแถบไอคอน 62px: ไอคอนอยู่ที่เดิม ชื่อเมนูค่อยๆ จางหาย / ชี้ไอคอนค้าง 180ms = ป้ายชื่อเมนู
+ */
 function Sidebar() {
   const { t, page, go, sidebarOpen } = useAdmin();
   const today = useDemoStore((s) => s.today);
+  const active = Math.max(0, adminMenu.findIndex((m) => m.page === page));
+  const [hint, setHint] = useState<number | null>(null);
+  const hintTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+  const showHint = (i: number) => {
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setHint(i), 180);
+  };
+  const hideHint = () => {
+    window.clearTimeout(hintTimer.current);
+    setHint(null);
+  };
+  // ขยาย 320ms / ย่อ 260ms — ชื่อเมนูอยู่ช่วง Interval(0.35, 1) : จางเข้าช่วงท้ายของการขยาย (ไม่ล้นตอนแถบยังแคบ) / จางออกช่วงต้นของการย่อ
+  const fade = sidebarOpen ? "opacity-100 delay-[112ms] duration-[208ms]" : "opacity-0 duration-[170ms]";
+
   return (
-    <nav className={cn("flex shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200", sidebarOpen ? "w-[212px]" : "w-[64px]")}>
-      <div className={cn("px-3 pb-1 pt-4 text-[10.5px] font-bold uppercase tracking-wider text-slate-400", !sidebarOpen && "text-center")}>{sidebarOpen ? t("เมนูหลัก") : "•••"}</div>
-      <ul className="flex-1 space-y-0.5 px-2">
-        {adminMenu.map((m) => {
-          const active = m.page === page;
-          return (
+    <nav className={cn("relative z-[25] flex shrink-0 flex-col border-r border-slate-200 bg-white transition-[width]", EMPHASIZED, sidebarOpen ? "w-[212px] duration-[320ms]" : "w-[62px] duration-[260ms]")}>
+      <div className="relative h-10 shrink-0 overflow-hidden text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+        <span className={cn("absolute bottom-1.5 left-[21px] whitespace-nowrap transition-opacity", fade)}>{t("เมนูหลัก")}</span>
+        <span className={cn("absolute bottom-1.5 left-0 w-[62px] text-center transition-opacity", sidebarOpen ? "opacity-0 duration-[170ms]" : "opacity-100 delay-[112ms] duration-[208ms]")}>•••</span>
+      </div>
+      <div className="relative mx-2 flex-1">
+        <ul className="space-y-0.5">
+          {adminMenu.map((m, i) => (
             <li key={m.page}>
               <button
                 type="button"
-                onClick={() => go(m.page)}
-                title={t(m.label)}
-                className={cn(
-                  "group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-[13.5px] font-semibold transition",
-                  active ? "bg-[#E7F5D3] text-leaf-900 shadow-[inset_3px_0_0_#6E9B3E]" : "text-slate-600 hover:bg-slate-100",
-                  !sidebarOpen && "justify-center px-0",
-                )}
+                onClick={() => {
+                  hideHint();
+                  go(m.page);
+                }}
+                onPointerEnter={() => !sidebarOpen && showHint(i)}
+                onPointerLeave={hideHint}
+                aria-label={t(m.label)}
+                aria-current={i === active ? "page" : undefined}
+                title={sidebarOpen ? t(m.label) : undefined}
+                className={cn("group block h-10 w-full overflow-hidden rounded-xl transition-colors active:bg-slate-200/70", i !== active && "hover:bg-slate-100")}
               >
-                <m.icon className={cn("size-[19px] shrink-0", active ? "text-leaf-700" : "text-slate-400 group-hover:text-slate-600")} />
-                {sidebarOpen && <span className="truncate">{t(m.label)}</span>}
+                <MenuRow icon={m.icon} label={t(m.label)} fade={fade} />
               </button>
             </li>
-          );
-        })}
-      </ul>
-      {sidebarOpen && (
-        <div className="m-3 rounded-xl bg-[#F4F4EC] p-3 text-[11px] leading-relaxed text-slate-500">
+          ))}
+        </ul>
+        {/* แถบไฮไลต์ — เลื่อนทั้งก้อน ส่วนรายการข้างในเลื่อนสวนทาง จึงเห็นเป็นหน้าต่างที่วิ่งผ่านเมนู */}
+        <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-0 h-10 overflow-hidden rounded-xl bg-[#E7F5D3] shadow-[inset_3px_0_0_#6E9B3E] transition-transform duration-[360ms]", EMPHASIZED)} style={{ transform: `translateY(${active * MENU_ROW}px)` }}>
+          <div className={cn("space-y-0.5 transition-transform duration-[360ms]", EMPHASIZED)} style={{ transform: `translateY(${-active * MENU_ROW}px)` }}>
+            {adminMenu.map((m) => (
+              <MenuRow key={m.page} icon={m.icon} label={t(m.label)} fade={fade} on />
+            ))}
+          </div>
+        </div>
+        {!sidebarOpen && hint !== null && (
+          <div className="pointer-events-none absolute left-[calc(100%_+_16px)] z-10 -translate-y-1/2 animate-[hint-in_140ms_ease-out] whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-white shadow-lg before:absolute before:-left-1 before:top-1/2 before:size-2 before:-translate-y-1/2 before:rotate-45 before:bg-slate-800" style={{ top: hint * MENU_ROW + 20 }}>
+            {t(adminMenu[hint].label)}
+          </div>
+        )}
+      </div>
+      <div className={cn("m-3 overflow-hidden rounded-xl bg-[#F4F4EC] transition-opacity", fade, !sidebarOpen && "pointer-events-none")}>
+        <div className="w-[188px] p-3 text-[11px] leading-relaxed text-slate-500">
           <div className="font-bold text-slate-700">Chaoperty Web Admin</div>
           <div>Flutter Web · v1.0 · DEMO</div>
           <div className="mt-1 text-slate-400">{today}</div>
         </div>
-      )}
+      </div>
     </nav>
+  );
+}
+
+/** แถวเมนูกว้างเท่าตอนกางเสมอ (ปุ่มตัดส่วนเกินเอง) — ไอคอนจึงไม่ขยับตอนย่อ/ขยาย */
+function MenuRow({ icon: Icon, label, fade, on }: { icon: LucideIcon; label: string; fade: string; on?: boolean }) {
+  return (
+    <span className="flex h-10 w-[196px] items-center gap-3 pl-[13.5px] pr-3 text-left text-[13.5px] font-semibold">
+      <Icon className={cn("size-[19px] shrink-0", on ? "text-leaf-700" : "text-slate-400 group-hover:text-slate-600")} />
+      <span className={cn("min-w-0 truncate transition-opacity", on ? "text-leaf-900" : "text-slate-600", fade)}>{label}</span>
+    </span>
   );
 }
 
@@ -250,7 +342,8 @@ const toastColor = { success: "text-emerald-400", info: "text-sky-400", warning:
 function Toasts() {
   const { toasts } = useAdmin();
   return (
-    <div className="pointer-events-none absolute right-4 top-3 z-50 flex flex-col items-end gap-2">
+    // แผงลอยด้านขวาเปิดอยู่ → เลื่อนข้อความแจ้งเตือนไปทางซ้าย ไม่ทับหัวแผง
+    <div className="pointer-events-none absolute right-4 top-3 z-50 flex flex-col items-end gap-2 transition-[right] duration-300 group-has-[[data-tl-panel]]/shell:right-[416px]">
       {toasts.map((x) => {
         const Icon = toastIcon[x.type];
         return (
