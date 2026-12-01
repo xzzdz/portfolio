@@ -31,7 +31,7 @@ export default async function WebAdminCaseStudy({ params }: PageProps<"/[lang]/p
             <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-24">
               <Kicker>Latest work</Kicker>
               <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">
-                {lang === "th" ? "งานล่าสุด : ตารางเช่าตามช่วงเวลา — ทำอะไร เจอปัญหาอะไร แก้ยังไง" : "Latest: the rental timeline — what I built, what broke, how I fixed it"}
+                {lang === "th" ? "งานล่าสุด : มุมมองวันที่ (Shared Space) — ทำอะไร เจอปัญหาอะไร แก้ยังไง" : "Latest: the daily view (Shared Space) — what I built, what broke, how I fixed it"}
               </h2>
               <div className="mt-8">
                 <TimelineTeaser locale={lang} variant="case" />

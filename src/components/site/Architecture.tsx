@@ -73,12 +73,12 @@ export function TimelineArchitecture({ locale }: { locale: Locale }) {
     <LayerDiagram
       locale={locale}
       layers={[
-        { label: "View", title: "ChaoAreaDailyView", items: [{ th: "ไฟล์หลัก + part 4 ไฟล์ : หัว/ตาราง/แผงขวา/หน้าต่าง", en: "Main file + 4 parts: header / table / panel / dialogs" }, { th: "scroll, ลากเลื่อน, overlay แผงขวา, แอนิเมชัน", en: "Scrolling, drag-to-pan, overlay panel, motion" }] },
-        { label: "ViewModel", title: "DailyViewViewModel", items: [{ th: "ChangeNotifier : โซน ช่วง วันที่ขาย ตัวกรอง", en: "ChangeNotifier: zone, range, selling days, filters" }, { th: "dataKey/wantKey · เลขคำขอ · ค่าที่จำ", en: "dataKey/wantKey · request ids · remembered state" }], tone: "leaf" },
-        { label: "Model", title: "daily_view_models.dart", items: [{ th: "Dart ล้วน ไม่มี widget — เทสต์บน VM ได้", en: "Pure Dart, no widgets — tests run on the VM" }, { th: "สถานะ · วันขาย · สายต่อสัญญา · ยอด facet", en: "Status · selling days · renewal chains · facet counts" }] },
-        { label: "Service", title: "DvBackend", items: [{ th: "API จริง / ข้อมูลตัวอย่าง seed คงที่", en: "Real API / fixed-seed sample data" }, { th: "แคช 2 นาที + รวมคำขอที่ยังรอ (DvInflight)", en: "2-minute cache + merged in-flight requests (DvInflight)" }], tone: "amber" },
+        { label: "View", title: "SsView", items: [{ th: "ไฟล์หลัก + part 7 ไฟล์ : แถบเครื่องมือ ตัวกรอง รายการ สัปดาห์ เดือน รายละเอียด โครงรอ", en: "Main file + 7 parts: toolbar, filters, list, week, month, detail, skeleton" }, { th: "ฟอร์มสัญญาใหม่ · ปฏิทินเดือน · ตารางโซน · timeline ทั้งปี · แถบวันซ้อน", en: "New-contract form · month calendar · zone table · year timeline · overlap strip" }] },
+        { label: "ViewModel", title: "SsViewModel · SsFormModel", items: [{ th: "ChangeNotifier : โหมด ช่วง ตัวกรองหาที่ว่าง โควตา (จำค่าไว้)", en: "ChangeNotifier: mode, range, find-free filter, quota (remembered)" }, { th: "dataKey/wantKey · เลขคำขอ · ข้อมูลที่โหลดแล้วต่อช่วง", en: "dataKey/wantKey · request ids · loaded data per range" }], tone: "leaf" },
+        { label: "Rules", title: "ss_rules · ss_overlap_rules · ss_format", items: [{ th: "Dart ล้วน ไม่มี widget — เทสต์บน VM ได้", en: "Pure Dart, no widgets — tests run on the VM" }, { th: "weekday_mask · active_end · ป้ายพื้นที่ · ทางแก้วันซ้อน · โควตา", en: "weekday_mask · active_end · stall badges · overlap fixes · quota" }] },
+        { label: "Service", title: locale === "th" ? "DvBackend (ใช้ต่อจาก V1)" : "DvBackend (kept from V1)", items: [{ th: "API จริง / ข้อมูลตัวอย่าง seed คงที่", en: "Real API / fixed-seed sample data" }, { th: "โหลดทีละโซนทีละปี + รวมคำขอที่ยังรอ (DvInflight)", en: "One zone and year at a time + merged in-flight requests (DvInflight)" }], tone: "amber" },
       ]}
-      footer={{ title: { th: "เชื่อมต่อ", en: "Talks to" }, items: ["GC_view_area_sharedspace.php", "GC_areaAll.php", "GC_tenantlook.php", "GC_maintenance.php", "DailyAreaBridge ↔ AreaBrowseViewModel"] }}
+      footer={{ title: { th: "เชื่อมต่อ", en: "Talks to" }, items: ["GC_view_area_sharedspace.php", "contract_shared_space.php", "contract_area_guard.php", "contract_print_log.php", "ChaoAreaRenew_Screen"] }}
     />
   );
 }

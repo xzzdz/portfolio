@@ -30,7 +30,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await mkdir(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath, headless: true, args: ["--hide-scrollbars"] });
 
+// ONLY=daily-e08 = ถ่ายเฉพาะไฟล์ที่ชื่อมีคำนี้
+const ONLY = process.env.ONLY;
+
 async function capture(url, { width, height, scale, selector, file, transparent = false, prepare }) {
+  if (ONLY && !file.includes(ONLY)) return;
   const page = await browser.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: scale });
   await page.goto(BASE + url, { waitUntil: "networkidle0", timeout: 90_000 });
@@ -62,22 +66,37 @@ for (const lang of ["th", "en"]) {
   await capture(`/${lang}/shots/handheld-screens`, { width: 1260, height: 1000, scale: 1, selector: "#shot", file: `handheld-screens${sfx}.webp`, transparent: true });
   await capture(`/${lang}/shots/webadmin`, { width: 1400, height: 1000, scale: 1.2, selector: "#shot", file: `webadmin-dashboard${sfx}.webp`, transparent: true });
   await capture(`/${lang}/shots/webadmin-timeline`, { width: 1400, height: 1000, scale: 1.2, selector: "#shot", file: `webadmin-timeline${sfx}.webp`, transparent: true });
-  // ตารางเช่าตามช่วงเวลา + แผงขวาของล็อกแชร์ E01 วันเสาร์ (ขาย 2 ราย)
-  await capture(`/${lang}/shots/webadmin-timeline`, {
-    width: 1400,
-    height: 1000,
-    scale: 1.2,
-    selector: "#shot",
-    file: `webadmin-timeline-panel${sfx}.webp`,
-    transparent: true,
-    prepare: async (page) => {
-      await page.evaluate(() => {
-        const cells = [...document.querySelectorAll('[data-row="E01"] [data-day]')];
-        const sat = cells.find((c) => new Date(`${c.getAttribute("data-day")}T00:00:00`).getDay() === 6) ?? cells[0];
-        sat?.click();
-      });
-      await sleep(1200);
-    },
+  // มุมมองวันที่ V2 : โหมดเดือน (ตารางพื้นที่ × วันทั้งโซน) — การ์ดท้ายเคสสตัดี้
+  const daily = (file, prepare) => capture(`/${lang}/shots/webadmin-timeline`, { width: 1400, height: 1000, scale: 1.2, selector: "#shot", file, transparent: true, prepare });
+  const clickText = (page, texts) =>
+    page.evaluate((list) => {
+      const el = [...document.querySelectorAll("button")].find((b) => list.includes(b.textContent.trim()));
+      el?.click();
+      return !!el;
+    }, texts);
+  const clickRow = (page, code) =>
+    page.evaluate((c) => {
+      const el = [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(c));
+      el?.click();
+    }, code);
+  await daily(`webadmin-timeline-panel${sfx}.webp`, async (page) => {
+    await clickText(page, ["เดือน", "Month"]);
+    await sleep(1400);
+  });
+  // หน้าเจาะลึก : สัปดาห์ของ E08 (ส่วนตัวบางวัน + วันซ้อน + ตลาดปิด) / ทั้งปีของ E01 / หน้าต่างพิมพ์สัญญา
+  await daily(`webadmin-daily-e08${sfx}.webp`, async (page) => {
+    await clickRow(page, "E08");
+    await sleep(1000);
+  });
+  await daily(`webadmin-daily-year${sfx}.webp`, async (page) => {
+    await clickText(page, ["ทั้งปี", "Year"]);
+    await sleep(1400);
+  });
+  await daily(`webadmin-contract-print${sfx}.webp`, async (page) => {
+    await page.evaluate(() => [...document.querySelectorAll("button, [role=button]")].find((b) => /^(เปิดสัญญา|Open contract)/.test(b.textContent.trim()))?.click());
+    await sleep(1200);
+    await page.evaluate(() => [...document.querySelectorAll("button")].filter((b) => ["พิมพ์", "Print"].includes(b.textContent.trim()))[0]?.click());
+    await sleep(900);
   });
 }
 

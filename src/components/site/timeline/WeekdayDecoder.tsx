@@ -1,114 +1,103 @@
 "use client";
 
-// วันขายสองชั้นที่เข้ารหัสกลับด้านกัน — กดสลับบิตแล้วดูผลที่ถูก เทียบกับการอ่านด้วยกติกาเดียวกัน
-//   ตลาด  c_rental_data.d1..d7 : d1 = อาทิตย์ … d7 = เสาร์, 1 = เปิด
-//   สัญญา c_contract.d1..d7    : d1 = จันทร์ … d7 = อาทิตย์, 0 = ขาย
+// weekday_mask ของ V2 — กดเลือกวันของสัญญา X และ Y แล้วดูผลของ maskX & maskY = วันที่ชน
+//   บิตเรียงตาม Carbon dayOfWeek : อา. = บิต 0 … ส. = บิต 6 · 127 = ทุกวัน
+//   ช่วงที่ทับกันสั้นกว่า 7 วัน → & กับ mask ของวันที่มีจริงในช่วงนั้นด้วย (ssRangeMask)
 
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n";
 
-const thShort = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
-const enShort = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-// ชื่อวันของบิต d1..d7 ในแต่ละตาราง (index ของ thShort/enShort)
-const marketBitDay = [6, 0, 1, 2, 3, 4, 5];
-const contractBitDay = [0, 1, 2, 3, 4, 5, 6];
+/** บิต 0..6 = อา. จ. อ. พ. พฤ. ศ. ส. */
+const thDay = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const enDay = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ALL = 127;
+/** ช่วงที่ทับกัน พ.–ศ. (3 วัน) */
+const SHORT = (1 << 3) | (1 << 4) | (1 << 5);
 
-/** แปลงเป็นเซตวัน 0 = จันทร์ … 6 = อาทิตย์ (ครบ 7 วันหรือไม่มีเลย = ทุกวัน) */
-function decode(bits: number[], dayOf: number[], on: number) {
-  const days = bits.flatMap((b, i) => (b === on ? [dayOf[i]] : []));
-  return days.length === 0 || days.length === 7 ? [0, 1, 2, 3, 4, 5, 6] : days;
-}
+const bin = (m: number) => m.toString(2).padStart(7, "0");
+const days = (m: number, names: string[]) => names.filter((_, i) => m & (1 << i));
 
 export function WeekdayDecoder({ locale }: { locale: Locale }) {
   const th = locale === "th";
-  const names = th ? thShort : enShort;
-  const [market, setMarket] = useState([0, 1, 1, 1, 1, 1, 1]); // ปิดวันอาทิตย์
-  const [contract, setContract] = useState([1, 1, 0, 1, 1, 0, 1]); // ขายพุธ + เสาร์
-  const flip = (list: number[], set: (v: number[]) => void, i: number) => set(list.map((b, k) => (k === i ? 1 - b : b)));
-
-  const open = decode(market, marketBitDay, 1);
-  const sells = decode(contract, contractBitDay, 0);
-  // อ่านทั้งสองชุดแบบ "d1 = จันทร์, 1 = ใช่"
-  const naiveOpen = decode(market, contractBitDay, 1);
-  const naiveSells = decode(contract, contractBitDay, 1);
+  const names = th ? thDay : enDay;
+  const [x, setX] = useState(0b0000110); // จ. อ. = 6
+  const [y, setY] = useState(0b1111001); // พ.–อา. = 121
+  const [short, setShort] = useState(false);
+  const mx = x || ALL;
+  const my = y || ALL;
+  const hit = mx & my & (short ? SHORT : ALL);
+  const flip = (m: number, i: number) => (m || ALL) ^ (1 << i);
 
   return (
-    <div className="grid gap-5 rounded-[24px] border border-line bg-white p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid gap-5 rounded-[24px] border border-line bg-white p-5 sm:p-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div className="space-y-5">
-        <Bits
-          title={th ? "ตลาดเปิดวันไหน" : "Market opening days"}
-          field="c_rental_data.d1 – d7"
-          rule={th ? "d1 = อาทิตย์ · 1 = เปิด" : "d1 = Sunday · 1 = open"}
-          bits={market}
-          labels={marketBitDay.map((d) => names[d])}
-          onFlip={(i) => flip(market, setMarket, i)}
-        />
-        <Bits
-          title={th ? "สัญญาขายวันไหน" : "Contract selling days"}
-          field="c_contract.d1 – d7"
-          rule={th ? "d1 = จันทร์ · 0 = ขาย" : "d1 = Monday · 0 = sells"}
-          bits={contract}
-          labels={contractBitDay.map((d) => names[d])}
-          onFlip={(i) => flip(contract, setContract, i)}
-        />
-        <p className="text-[13px] leading-relaxed text-mute">{th ? "กดตัวเลขเพื่อสลับค่า — ตารางขวาคือสิ่งที่ผู้ใช้จะเห็น" : "Click a digit to flip it — the right side is what the user sees."}</p>
+        <MaskRow title={th ? "สัญญา X (เดิม)" : "Contract X (existing)"} mask={x} names={names} onFlip={(i) => setX(flip(x, i))} tone="#4F46E5" th={th} />
+        <MaskRow title={th ? "สัญญา Y (ใหม่)" : "Contract Y (new)"} mask={y} names={names} onFlip={(i) => setY(flip(y, i))} tone="#E49E22" th={th} />
+        <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-ink-2">
+          <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} className="size-4 accent-[#4F46E5]" />
+          {th ? "ช่วงที่ทับกันมีแค่ 3 วัน (พ.–ศ.)" : "The periods overlap for only 3 days (Wed–Fri)"}
+        </label>
+        <p className="text-[13px] leading-relaxed text-mute">{th ? "กดวันเพื่อเลือก/เอาออก — ไม่เลือกเลย = ทุกวัน (127) เหมือนสัญญาเดิมที่ไม่มีวันขาย" : "Click a day to toggle it — nothing picked = every day (127), like old contracts with no selling days."}</p>
       </div>
-      <div className="space-y-4">
-        <Week names={names} open={open} sells={sells} title={th ? "แปลงตามกติกาของแต่ละตาราง" : "Decoded with each table's own rule"} tone="ok" />
-        <Week names={names} open={naiveOpen} sells={naiveSells} title={th ? "ถ้าอ่านทั้งสองชุดด้วยกติกาเดียวกัน" : "If both are read with one rule"} tone="bad" compare={{ open, sells }} />
-        <p className="text-[13px] leading-relaxed text-mute">
-          {th ? "คอลัมน์ที่หายไป = ตลาดไม่เปิดวันนั้น (ไม่ต้องมีคอลัมน์) · ติ๊ก = วันที่สัญญาขาย · กรอบแดง = ต่างจากที่ถูก" : "A missing column = the market doesn't open that day · tick = a selling day · red outline = differs from the correct result"}
-        </p>
+      <div className="flex flex-col gap-3">
+        <div className="rounded-2xl border border-line bg-paper/60 p-4 font-mono text-[13px] leading-[1.9] text-ink-2">
+          <Line label="maskX" m={mx} />
+          <Line label="maskY" m={my} />
+          {short && <Line label="range" m={SHORT} />}
+          <div className="my-1 h-px bg-line" />
+          <Line label={short ? "X & Y & range" : "X & Y"} m={hit} strong />
+        </div>
+        <div className={cn("flex items-start gap-2.5 rounded-2xl border p-4 text-[14px] leading-relaxed", hit ? "border-red-200 bg-red-50/60 text-red-900" : "border-emerald-200 bg-emerald-50/60 text-emerald-900")}>
+          {hit ? <X className="mt-0.5 size-4 shrink-0" strokeWidth={3} /> : <Check className="mt-0.5 size-4 shrink-0" strokeWidth={3} />}
+          <span>
+            {hit
+              ? th
+                ? `ชนวัน ${days(hit, names).join(" ")} — ผลของ & คือรายการวันที่ใช้ทำข้อความในฟอร์มได้เลย`
+                : `Clash on ${days(hit, names).join(", ")} — the & result is the very list of days the form message shows`
+              : th
+                ? "ไม่ชน — ใช้พื้นที่เดียวกันได้คนละวัน (พื้นที่ต้องแชร์แล้ว)"
+                : "No clash — they can share the space on different days (once the space is shared)"}
+          </span>
+        </div>
+        {hit === 0 && short && (mx & my) !== 0 && <p className="text-[12.5px] leading-relaxed text-mute">{th ? "วันที่ซ้ำกันไม่มีอยู่จริงในช่วงที่ทับ จึงไม่นับว่าชน" : "The shared weekdays don't exist inside the overlap, so it isn't a clash."}</p>}
       </div>
     </div>
   );
 }
 
-function Bits({ title, field, rule, bits, labels, onFlip }: { title: string; field: string; rule: string; bits: number[]; labels: string[]; onFlip: (i: number) => void }) {
+function MaskRow({ title, mask, names, onFlip, tone, th }: { title: string; mask: number; names: string[]; onFlip: (i: number) => void; tone: string; th: boolean }) {
+  // บนจอเรียง อา. → ส. แบบปฏิทินไทย (= บิต 0 → 6)
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <div className="text-[15px] font-semibold text-ink">{title}</div>
-        <code className="font-mono text-[11.5px] text-mute">{field}</code>
+        <span className="font-mono text-[11.5px] text-mute">
+          {mask || ALL} {mask === 0 || mask === ALL ? (th ? "= ทุกวัน" : "= every day") : (th ? "· น้อยกว่า 7 วัน = SS" : "· under 7 days = SS")}
+        </span>
       </div>
       <div className="mt-2 grid grid-cols-7 gap-1.5">
-        {bits.map((b, i) => (
-          <button key={i} type="button" onClick={() => onFlip(i)} className="group rounded-xl border border-line bg-paper/60 py-2 text-center transition hover:border-ink/30" aria-label={`d${i + 1} = ${b}`}>
-            <div className="font-mono text-[10.5px] text-mute">d{i + 1}</div>
-            <div className="font-mono text-[20px] font-semibold leading-tight text-ink group-hover:text-sapphire-600">{b}</div>
-            <div className="text-[11px] text-ink-2">{labels[i]}</div>
-          </button>
-        ))}
+        {names.map((n, i) => {
+          const on = mask === 0 || !!(mask & (1 << i));
+          return (
+            <button key={n} type="button" onClick={() => onFlip(i)} className={cn("rounded-xl border py-2 text-center transition", on ? "text-white" : "border-line bg-paper/60 text-ink-2 hover:border-ink/30")} style={on ? { background: tone, borderColor: tone } : undefined} aria-pressed={on}>
+              <div className="font-mono text-[10px] opacity-75">{1 << i}</div>
+              <div className="text-[13px] font-semibold">{n}</div>
+            </button>
+          );
+        })}
       </div>
-      <div className="mt-1.5 font-mono text-[11.5px] text-mute">{rule}</div>
     </div>
   );
 }
 
-function Week({ names, open, sells, title, tone, compare }: { names: string[]; open: number[]; sells: number[]; title: string; tone: "ok" | "bad"; compare?: { open: number[]; sells: number[] } }) {
+function Line({ label, m, strong }: { label: string; m: number; strong?: boolean }) {
   return (
-    <div className={cn("rounded-2xl border p-4", tone === "ok" ? "border-emerald-200 bg-emerald-50/50" : "border-red-200 bg-red-50/40")}>
-      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">
-        <span className={cn("grid size-5 place-items-center rounded-full text-white", tone === "ok" ? "bg-emerald-600" : "bg-red-600")}>{tone === "ok" ? <Check className="size-3.5" strokeWidth={3} /> : <X className="size-3.5" strokeWidth={3} />}</span>
-        {title}
-      </div>
-      <div className="mt-3 grid grid-cols-7 gap-1.5">
-        {names.map((n, d) => {
-          const isOpen = open.includes(d);
-          const tick = isOpen && sells.includes(d);
-          const wrong = compare && (isOpen !== compare.open.includes(d) || tick !== (compare.open.includes(d) && compare.sells.includes(d)));
-          return (
-            <div key={n} className={cn("rounded-lg border bg-white p-1 text-center", wrong ? "border-red-500 ring-2 ring-red-200" : "border-line", !isOpen && "border-dashed bg-transparent opacity-60")}>
-              <div className="text-[11px] font-semibold text-ink-2">{n}</div>
-              <div className={cn("mt-1 grid h-7 place-items-center rounded-md", isOpen ? (tick ? "bg-[#E5F1D6]" : "bg-[#F1F2F0]") : "")}>
-                {isOpen ? tick ? <span className="grid size-[18px] place-items-center rounded-full bg-[#7CB342]"><Check className="size-3 text-white" strokeWidth={3.2} /></span> : null : <span className="text-[10px] text-mute">—</span>}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+    <div className={cn("flex items-center gap-3", strong && "font-semibold text-ink")}>
+      <span className="w-[112px] shrink-0 text-mute">{label}</span>
+      <span className="tracking-[0.18em]">{bin(m)}</span>
+      <span className="ml-auto tabular-nums">= {m}</span>
     </div>
   );
 }

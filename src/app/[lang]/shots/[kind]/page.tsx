@@ -81,7 +81,7 @@ export default async function ShotPage({ params }: PageProps<"/[lang]/shots/[kin
   if (kind === "webadmin-timeline") {
     return (
       <div id="shot" className="w-[1328px] p-6">
-        <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "timeline", zone: "z-E" }} />
+        <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "daily", zone: "z-E" }} />
       </div>
     );
   }

@@ -45,7 +45,7 @@ export function Hero({ locale }: { locale: Locale }) {
           </div>
           <Link href={`/${locale}/projects/chaoperty-web-admin/rental-timeline`} className="group mt-6 inline-flex items-center gap-2 rounded-full border border-leaf-300 bg-white/80 py-1 pl-1.5 pr-3 text-[13.5px] text-ink-2 transition hover:border-leaf-600">
             <span className="rounded-full bg-leaf-600 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-white">New</span>
-            {locale === "th" ? "ตารางเช่าตามช่วงเวลา — เบื้องหลังฟีเจอร์ล่าสุดบนเว็บแอดมิน" : "Rental timeline — behind the latest web-admin feature"}
+            {locale === "th" ? "มุมมองวันที่ (Shared Space) — เบื้องหลังฟีเจอร์ล่าสุดบนเว็บแอดมิน" : "Daily view (Shared Space) — behind the latest web-admin feature"}
             <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
           </Link>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight, Maximize2, MousePointerClick } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,15 +9,15 @@ import { TimelineArchitecture } from "@/components/site/Architecture";
 import { Kicker } from "@/components/site/CaseStudy";
 import { featureIcons } from "@/components/site/icons";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
-import { ChainFigure, CodeBlock, Dart, MotionFigure, TestLog, TimelineAnatomy, TooltipFigure } from "@/components/site/timeline/Figures";
+import { CodeBlock, Dart, TestLog } from "@/components/site/timeline/Figures";
 import { RaceSimulator } from "@/components/site/timeline/RaceSimulator";
 import { ShippedCard, SidebarFigure, SwitchSteps } from "@/components/site/timeline/Shipped";
 import { WeekdayDecoder } from "@/components/site/timeline/WeekdayDecoder";
 import { getProject } from "@/content/projects";
 import { ui } from "@/content/site";
-import { timeline, type Note } from "@/content/timeline";
+import { dailyDemoQuery, timeline, type Note } from "@/content/timeline";
 import { cn } from "@/lib/cn";
-import { hasLocale, type Locale } from "@/lib/i18n";
+import { hasLocale, type L, type Locale } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/projects/chaoperty-web-admin/rental-timeline">): Promise<Metadata> {
   const { lang } = await params;
@@ -26,16 +27,17 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/projects/c
 
 const wrap = "mx-auto max-w-[1200px] px-4 sm:px-6";
 
-/** หน้าเจาะลึกฟีเจอร์ "ตารางเช่าตามช่วงเวลา" ที่ทำใน Chaoperty Web Admin (พ.ย. 2569) */
+/** หน้าเจาะลึกฟีเจอร์ "มุมมองวันที่ (Shared Space)" ที่ทำใน Chaoperty Web Admin (พ.ย. 2569) */
 export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/projects/chaoperty-web-admin/rental-timeline">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const th = lang === "th";
+  const sfx = th ? "" : "-en";
   const project = getProject("chaoperty-web-admin");
   const note = (id: string) => timeline.notes.find((n) => n.id === id)!;
   const shipped = (id: string) => timeline.alsoShipped.find((s) => s.id === id)!;
   const demoOf = (id: string) => `/${lang}/demo/web-admin?${shipped(id).demo.q}`;
-  const demoHref = `/${lang}/demo/web-admin?page=area&view=timeline&zone=z-E`;
+  const demoHref = `/${lang}/demo/web-admin?${dailyDemoQuery}`;
 
   return (
     <>
@@ -79,7 +81,7 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
               </Link>
             </div>
             <div className="aspect-[1280/820] w-full">
-              <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "timeline", zone: "z-E" }} />
+              <WebAdminEmbed locale={lang} height={820} initialPage="area" initialParams={{ view: "daily", zone: "z-E" }} />
             </div>
             <ol className="mt-8 grid gap-3 md:grid-cols-3">
               {timeline.tour.map((step, i) => (
@@ -91,7 +93,7 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
             </ol>
             <p className="mt-4 flex items-center gap-2 text-[13.5px] text-mute">
               <MousePointerClick className="size-4 shrink-0" />
-              {th ? "สัญญาที่ทำหรือแชร์ในตารางนี้ ไปโผล่ที่ผังพื้นที่ หน้าผู้เช่า และเครื่อง Handheld ด้วย — เดโม่ทุกตัวใช้ข้อมูลชุดเดียวกัน" : "Contracts you make or share here also show up on the floor plan, the tenants page and the handheld — every demo shares one dataset."}
+              {th ? "สัญญาที่ทำหรือแชร์ในเดโม่นี้ ไปโผล่ที่มุมมองตาราง หน้าผู้เช่า และเครื่อง Handheld ด้วย — เดโม่ทุกตัวใช้ข้อมูลชุดเดียวกัน" : "Contracts you make or share here also show up in the grid view, the tenants page and the handheld — every demo shares one dataset."}
             </p>
           </div>
         </section>
@@ -99,14 +101,14 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
         {/* โจทย์ */}
         <section className={cn(wrap, "py-16 sm:py-24")}>
           <Kicker>The problem</Kicker>
-          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "\"ล็อกไหนว่างวันพุธ\" ต้องเปิดสัญญาไล่ดูทีละใบ" : "“Which stalls are free on Wednesday?” meant opening contracts one by one"}</h2>
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "ล็อกเดียวหลายร้านคนละวัน — แต่ระบบไม่เคยห้ามให้จองทับกัน" : "One stall, several shops on different days — and nothing stopped them overlapping"}</h2>
           <div className="mt-8 grid gap-5 lg:grid-cols-2">
             <div className="rounded-[22px] border border-line bg-white p-6 sm:p-7">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-red-700">Before</div>
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-red-700">Before · V1</div>
               <p className="mt-2 text-[16px] leading-[1.85] text-ink-2">{timeline.problem.before[lang]}</p>
             </div>
             <div className="rounded-[22px] border border-leaf-300 bg-leaf-50 p-6 sm:p-7">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-leaf-700">After</div>
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-leaf-700">After · V2</div>
               <p className="mt-2 text-[16px] leading-[1.85] text-ink-2">{timeline.problem.after[lang]}</p>
             </div>
           </div>
@@ -132,14 +134,22 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
           </div>
         </section>
 
-        {/* อ่านตารางยังไง + การตัดสินใจด้านดีไซน์ */}
+        {/* อ่านหน้าจอยังไง + การตัดสินใจด้านดีไซน์ */}
         <section className={cn(wrap, "py-16 sm:py-24")}>
           <Kicker>Design</Kicker>
-          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "ตารางเดียวที่อ่านได้ในไม่กี่วินาที" : "One table you can read in seconds"}</h2>
-          <div className="mt-8">
-            <TimelineAnatomy locale={lang} callouts={timeline.anatomy} />
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "หนึ่งสัปดาห์ของหนึ่งพื้นที่ อ่านได้ในไม่กี่วินาที" : "One stall's week, readable in seconds"}</h2>
+          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <Shot src={`/shots/webadmin-daily-e08${sfx}.webp`} alt={th ? "มุมมองสัปดาห์ของพื้นที่ E08" : "Week view of stall E08"} caption={th ? "E08 : สัญญาส่วนตัวที่ใช้แค่ อา. ศ. ส. + ร้านข้าวโพดวันอาทิตย์ที่ซ้อนมาจากข้อมูลเก่า" : "E08: a private contract on Sun, Fri, Sat only + a sweet-corn stall that overlaps on Sunday (legacy data)"} />
+            <ol className="space-y-3">
+              {timeline.anatomy.map((a) => (
+                <li key={a.n} className="flex gap-3 text-[14.5px] leading-relaxed text-ink-2">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#4F46E5] font-mono text-[11.5px] font-semibold text-white">{a.n}</span>
+                  {a.text[lang]}
+                </li>
+              ))}
+            </ol>
           </div>
-          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
             {timeline.decisions.map((dd) => (
               <div key={dd.title.en} className="rounded-[22px] border border-line bg-white p-6">
                 <h3 className="text-[17px] font-semibold leading-snug text-ink">{dd.title[lang]}</h3>
@@ -147,16 +157,16 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
               </div>
             ))}
           </div>
-          <div className="mt-5 grid items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          <div className="mt-10 grid items-center gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
             <div>
-              <h3 className="text-[20px] font-semibold leading-snug text-ink">{th ? "สายต่อสัญญาอ่านแบบ git log --graph" : "Renewal chains, read like git log --graph"}</h3>
+              <h3 className="text-[20px] font-semibold leading-snug text-ink">{th ? "ทั้งปี : สายต่อสัญญาและส่วนที่ถูก CC" : "The year: renewal chains and CC'd parts"}</h3>
               <p className="mt-3 text-[15px] leading-[1.8] text-ink-2">
                 {th
-                  ? "แผงขวาเรียงสัญญาทุกใบของล็อกล่าสุดก่อน แล้วลากเส้นเชื่อมใบที่ต่อสัญญากันมา ทำให้เห็นทันทีว่าผู้เช่ารายนี้อยู่มากี่สัญญา ใบไหนเป็นของรายเก่า และล็อกแชร์มีกี่สายซ้อนกัน — ช่องเส้นคิดใน model (dvChainLayout) ด้วยวิธีเดียวกับการวาดกราฟ commit : สายที่มีตั้งแต่ 2 ใบได้หนึ่งช่อง สายที่ช่วงแถวไม่ทับกันใช้ช่องซ้ำได้ View แค่วาดตาม จึงเทสต์ได้โดยไม่ต้องมีหน้าจอ"
-                  : "The panel lists every contract on the stall, newest first, and links the renewals. You see at a glance how long a tenant has stayed, which contracts belonged to someone else, and how many chains overlap on a shared stall. Lanes are computed in the model (dvChainLayout) the way commit graphs are drawn — a chain with two or more contracts gets a lane, chains whose rows don't overlap reuse one — and the View just paints them, so it's testable without a screen."}
+                  ? "แถบสัญญาเรียงตามวันเริ่ม (A = ใบที่เริ่มก่อน) สายต่อสัญญาอยู่ติดกันและมีเส้นเชื่อมจากใบเดิมไปใบใหม่ ส่วนหลังวัน CC เป็นเส้นประ = พื้นที่ว่างตั้งแต่วัน CC มีผล — รายการด้านล่างเรียงล่าสุดก่อน แต่สายเดียวกันยังอยู่ติดกัน (ssSorted / ssNewestFirst) โหมดเดือนใช้แถวพื้นที่ชุดเดียวกัน กดชื่อพื้นที่แล้วเป็นปฏิทินที่มีป้ายเริ่ม / สิ้นสุด / ต่อจาก A"
+                  : "Contract bars run in start order (A = starts first), renewal chains stay together with a link from the old contract to the new one, and the part after a CC is dashed — the stall is free from the CC date. The list below is newest first while chains still stay together (ssSorted / ssNewestFirst). Month mode uses the same stall rows; clicking a stall opens a calendar tagged start / end / renews A."}
               </p>
             </div>
-            <ChainFigure locale={lang} />
+            <Shot src={`/shots/webadmin-daily-year${sfx}.webp`} alt={th ? "มุมมองทั้งปี" : "Year view"} />
           </div>
         </section>
 
@@ -166,41 +176,42 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
             <Kicker>Engineering notes</Kicker>
             <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "ปัญหาที่เจอระหว่างทาง และแก้ยังไง" : "Problems I hit along the way, and how I fixed them"}</h2>
             <div className="mt-10 space-y-14">
-              <NoteBlock n={1} note={note("weekdays")} locale={lang}>
+              <NoteBlock n={1} note={note("mask")} locale={lang}>
                 <WeekdayDecoder locale={lang} />
               </NoteBlock>
-              <NoteBlock n={2} note={note("race")} locale={lang}>
+              <div className="grid gap-x-10 gap-y-14 lg:grid-cols-2">
+                <NoteBlock n={2} note={note("cc")} locale={lang} compact>
+                  <CodeBlock title="ssActiveEnd" tone="good">
+                    <Dart code={th ? ACTIVE_END_TH : ACTIVE_END_EN} />
+                  </CodeBlock>
+                </NoteBlock>
+                <NoteBlock n={3} note={note("private")} locale={lang} compact />
+              </div>
+              <NoteBlock n={4} note={note("overlap")} locale={lang}>
+                <FixTable locale={lang} />
+              </NoteBlock>
+              <NoteBlock n={5} note={note("race")} locale={lang}>
                 <RaceSimulator locale={lang} />
               </NoteBlock>
-              <NoteBlock n={3} note={note("deadlock")} locale={lang}>
+              <NoteBlock n={6} note={note("guard")} locale={lang}>
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <CodeBlock title={th ? "ก่อน — รูปแบบที่ทำให้ค้าง" : "Before — the pattern that hung"} tone="bad">
-                    <Dart code={th ? DEADLOCK_TH : DEADLOCK_EN} />
+                  <CodeBlock title={th ? "ก่อน — หน้าทำสัญญาเดิม" : "Before — the old contract page"} tone="bad">
+                    <Dart code={th ? GUARD_BEFORE_TH : GUARD_BEFORE_EN} />
                   </CodeBlock>
-                  <CodeBlock title={th ? "หลัง — DvInflight.run" : "After — DvInflight.run"} tone="good">
-                    <Dart code={th ? INFLIGHT_TH : INFLIGHT_EN} />
+                  <CodeBlock title={th ? "หลัง — contract_save_guard.dart" : "After — contract_save_guard.dart"} tone="good">
+                    <Dart code={th ? GUARD_AFTER_TH : GUARD_AFTER_EN} />
                   </CodeBlock>
                 </div>
               </NoteBlock>
-              <NoteBlock n={4} note={note("perf")} locale={lang}>
-                <ul className="flex flex-wrap gap-2">
-                  {(th ? PERF_TH : PERF_EN).map((p) => (
-                    <li key={p[0]} className="rounded-xl border border-line bg-white px-3.5 py-2">
-                      <div className="text-[15px] font-semibold text-ink">{p[0]}</div>
-                      <div className="text-[12.5px] text-mute">{p[1]}</div>
-                    </li>
-                  ))}
-                </ul>
-              </NoteBlock>
               <div className="grid gap-x-10 gap-y-14 lg:grid-cols-2">
-                <NoteBlock n={5} note={note("pan")} locale={lang} compact />
-                <NoteBlock n={6} note={note("tooltip")} locale={lang} compact>
-                  <TooltipFigure locale={lang} />
+                <NoteBlock n={7} note={note("deadlock")} locale={lang} compact>
+                  <CodeBlock title={th ? "ก่อน — รูปแบบที่ทำให้ค้าง" : "Before — the pattern that hung"} tone="bad">
+                    <Dart code={th ? DEADLOCK_TH : DEADLOCK_EN} />
+                  </CodeBlock>
                 </NoteBlock>
-                <NoteBlock n={7} note={note("motion")} locale={lang} compact>
-                  <MotionFigure locale={lang} />
+                <NoteBlock n={8} note={note("printlog")} locale={lang} compact>
+                  <Shot src={`/shots/webadmin-contract-print${sfx}.webp`} alt={th ? "หน้าต่างพิมพ์สัญญาเช่า" : "Print lease dialog"} />
                 </NoteBlock>
-                <NoteBlock n={8} note={note("mvvm")} locale={lang} compact />
               </div>
             </div>
           </div>
@@ -209,27 +220,29 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
         {/* โครงสร้าง + เทสต์ */}
         <section className={cn(wrap, "py-16 sm:py-24")}>
           <Kicker>Architecture &amp; tests</Kicker>
-          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "แยกหน้าที่ให้ชัด แล้วเทสต์ทุกชั้น" : "Clear layers, each one under test"}</h2>
+          <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "กติกาแยกเป็น Dart ล้วน แล้วเทสต์ทุกชั้น" : "Rules in pure Dart, every layer under test"}</h2>
           <div className="mt-8">
             <TimelineArchitecture locale={lang} />
           </div>
           <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
             <dl className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-2xl border border-line bg-line">
               {[
-                ["66", th ? "model + widget" : "model + widget"],
-                ["10", "ViewModel"],
-                ["13", th ? "bridge หน้าพื้นที่" : "area bridge"],
+                ["95", th ? "หน้าจอ + ViewModel" : "screens + ViewModel"],
+                ["35", th ? "กติกา (ss_rules)" : "rules (ss_rules)"],
+                ["48", th ? "วันซ้อน · รูปแบบ · motion · sweep · bridge · save guard" : "overlap · format · motion · sweep · bridge · save guard"],
               ].map(([n, k]) => (
                 <div key={k} className="bg-white p-5">
                   <dt className="text-[30px] font-semibold leading-none tracking-tight text-ink">{n}</dt>
-                  <dd className="mt-2 text-[13px] text-mute">{k}</dd>
+                  <dd className="mt-2 text-[13px] leading-snug text-mute">{k}</dd>
                 </div>
               ))}
               <div className="col-span-3 bg-white px-5 py-4 text-[13.5px] leading-relaxed text-ink-2">
-                {th ? "widget test วัดว่าแถวชื่อล็อกกับแถวตารางสูงเท่ากันและไม่ล้นที่ 3 ขนาดจอ ข้อมูลตัวอย่างใช้ seed คงที่ และมีเทสต์ยืนยันว่าล็อก 001–009 ของสัปดาห์ปัจจุบันออกมาตรงกับภาพดีไซน์" : "Widget tests check that stall rows and grid rows stay the same height without overflow at three screen sizes. The sample data uses a fixed seed, and a test pins stalls 001–009 of the current week to the design mock."}
+                {th
+                  ? "เทสต์กติกาตั้งชื่อตามเคสในเอกสาร AC (CC-01 … CC-11, SS-01 … SS-12) ส่วน ss_sweep ไล่กดทุกจุดของหน้าจอในหลายขนาดจอด้วยข้อมูลที่มีครบทุกกรณี — มี error หรือ RenderFlex ล้นระหว่างกดเมื่อไหร่ เทสต์ไม่ผ่าน"
+                  : "Rule tests are named after the AC spec cases (CC-01 … CC-11, SS-01 … SS-12), and ss_sweep clicks through every control at several screen sizes with data covering every case — any error or RenderFlex overflow on the way fails the test."}
               </div>
             </dl>
-            <TestLog locale={lang} tests={timeline.tests} footer={th ? "// ตัวอย่างชื่อเทสต์จริง 10 จาก 89" : "// 10 of the 89 real test names (translated)"} />
+            <TestLog locale={lang} tests={timeline.tests} footer={th ? "// ตัวอย่างชื่อเทสต์จริง 10 จาก 178" : "// 10 of the 178 real test names (translated)"} />
           </div>
         </section>
 
@@ -237,11 +250,11 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
         <section id="also-shipped" className="scroll-mt-20 border-t border-line bg-white/50 py-16 sm:py-24">
           <div className={wrap}>
             <Kicker>Also in this release</Kicker>
-            <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "นอกจากตาราง — งาน UI ที่ทำในรอบเดียวกัน" : "Beyond the timeline — UI work from the same release"}</h2>
+            <h2 className="mt-3 max-w-3xl text-[26px] font-semibold leading-snug tracking-tight text-ink sm:text-[30px]">{th ? "นอกจากมุมมองวันที่ — งาน UI ที่ทำในรอบเดียวกัน" : "Beyond the daily view — UI work from the same release"}</h2>
             <p className="mt-3 max-w-3xl text-[16px] leading-[1.8] text-ink-2">
               {th
-                ? "สองชิ้นแรกเป็นโครงที่ทุกหน้าของเว็บแอดมินใช้ร่วมกัน ที่เหลือเป็นงานย่อยในหน้ารายงานและหน้าพื้นที่เช่า — ทุกชิ้นมีในเดโม่ให้ลอง แถบเมนูกับการเปลี่ยนหน้าในเดโม่ด้านบนก็ทำแบบเดียวกัน ลองกดเมนูซ้ายหรือ ☰ ได้เลย"
-                : "The first two are the frame every web-admin page shares; the rest are smaller pieces in the reports and rental-area screens. All of them are in the demo — the sidebar and page switching in the demo above work the same way, so try the left menu or ☰."}
+                ? "สองชิ้นแรกเป็นโครงที่ทุกหน้าของเว็บแอดมินใช้ร่วมกัน ที่เหลือเป็นงานย่อยในหน้ารายงานและหน้าสัญญา — ทุกชิ้นมีในเดโม่ให้ลอง แถบเมนูกับการเปลี่ยนหน้าในเดโม่ด้านบนก็ทำแบบเดียวกัน ลองกดเมนูซ้ายหรือ ☰ ได้เลย"
+                : "The first two are the frame every web-admin page shares; the rest are smaller pieces in the reports and contract screens. All of them are in the demo — the sidebar and page switching in the demo above work the same way, so try the left menu or ☰."}
             </p>
             <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
               <ShippedCard item={shipped("sidebar")} locale={lang} demoHref={demoOf("sidebar")} figure={<SidebarFigure locale={lang} />} />
@@ -260,8 +273,8 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
                 }
               />
             </div>
-            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-              {(["zones", "cancel", "swatch"] as const).map((id) => (
+            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {(["zones", "cancel"] as const).map((id) => (
                 <ShippedCard key={id} item={shipped(id)} locale={lang} demoHref={demoOf(id)} />
               ))}
             </div>
@@ -273,8 +286,8 @@ export default async function RentalTimelinePage({ params }: PageProps<"/[lang]/
           <div className="flex flex-col justify-between rounded-[22px] border border-line bg-white p-7">
             <div>
               <Kicker>Try it</Kicker>
-              <h2 className="mt-3 text-[22px] font-semibold tracking-tight text-ink">{th ? "เปิดเดโม่เต็มจอที่หน้าตารางเช่าตามช่วงเวลา" : "Open the full-screen demo on the rental timeline"}</h2>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-mute">{th ? "เว็บแอดมินทั้งระบบ — สลับไปผังพื้นที่ หน้าผู้เช่า หรือตรวจสอบการชำระเงินได้ทุกเมนู" : "The whole web admin — switch to the floor plan, tenants or payment verification from any menu."}</p>
+              <h2 className="mt-3 text-[22px] font-semibold tracking-tight text-ink">{th ? "เปิดเดโม่เต็มจอที่มุมมองวันที่" : "Open the full-screen demo on the daily view"}</h2>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-mute">{th ? "เว็บแอดมินทั้งระบบ — กด \"เปิดสัญญา\" เข้าหน้าสัญญา พิมพ์สัญญา ใบวางบิล หรือสลับไปมุมมองตาราง หน้าผู้เช่า และตรวจสอบการชำระเงินได้ทุกเมนู" : "The whole web admin — “Open contract” leads to the contract page, lease printing and invoices, and every menu works: the grid view, tenants, payment verification."}</p>
             </div>
             <Link href={demoHref} className="mt-6 flex h-11 w-fit items-center gap-2 rounded-full bg-ink px-5 text-[14.5px] font-medium text-white transition hover:bg-ink-2">
               <Maximize2 className="size-4" /> {ui.fullscreen[lang]}
@@ -325,6 +338,94 @@ function NoteBlock({ n, note, locale, children, compact }: { n: number; note: No
   );
 }
 
+/** ภาพหน้าจอจากเดโม่ (สร้างด้วย scripts/screenshots.mjs) */
+function Shot({ src, alt, caption }: { src: string; alt: string; caption?: string }) {
+  return (
+    <figure className="overflow-hidden rounded-[22px] border border-line bg-[linear-gradient(150deg,#EEF0FF,#E2E5FB)] p-3 sm:p-4">
+      <Image src={src} alt={alt} width={1600} height={1000} className="h-auto w-full rounded-[12px] shadow-[0_14px_40px_-18px_rgba(31,36,32,0.45)]" sizes="(min-width: 1024px) 680px, 100vw" />
+      {caption && <figcaption className="px-1 pt-3 text-[13px] leading-relaxed text-ink-2">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+/** ทางแก้วันซ้อน (ssOverlapFixes) — สถานการณ์ → สิ่งที่หน้าจอบอก */
+function FixTable({ locale }: { locale: Locale }) {
+  const rows: [L, L, string][] = [
+    [{ th: "A เริ่มก่อน ยังไม่ CC · B เริ่มทีหลัง ใช้วันเดียวกัน", en: "A started first, no CC · B started later on the same days" }, { th: "ไปทำ CC สัญญา A ให้ว่างตั้งแต่วันแรกที่ซ้อนจริง", en: "Go CC contract A so it's free from the first real overlap" }, "cc"],
+    [{ th: "A CC แล้ว แต่ว่างช้ากว่าวันที่ B เริ่ม", en: "A has a CC, but frees up after B starts" }, { th: "แก้วัน CC ของ A หรือวันเริ่มของ B — ไม่บอกให้ CC ซ้ำ", en: "Change A's CC date or B's start — never “CC again”" }, "ccLate"],
+    [{ th: "ใบเสนอราคา C จองวันที่สัญญาใช้อยู่", en: "Quotation C holds days a contract uses" }, { th: "ยกเลิกหรือเลื่อนวันใบเสนอราคา C แม้จะเริ่มก่อน", en: "Cancel or move quotation C, even if it started first" }, "quote"],
+  ];
+  return (
+    <div className="overflow-hidden rounded-[22px] border border-line bg-white">
+      {rows.map(([when, then, act], i) => (
+        <div key={act} className={cn("grid gap-3 px-5 py-4 text-[14.5px] leading-relaxed sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_auto] sm:items-center", i > 0 && "border-t border-line")}>
+          <span className="text-ink-2">{when[locale]}</span>
+          <span className="font-medium text-ink">→ {then[locale]}</span>
+          <code className="w-fit rounded-md bg-[#FFF1D2] px-2 py-0.5 font-mono text-[12px] text-[#8A5A00]">{act}</code>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const ACTIVE_END_TH = `/// วันสุดท้ายที่สัญญาใช้พื้นที่ = min(end, cc_date − 1)
+/// [Q1] วัน CC = วันแรกที่ว่าง (ตารางเดิมใช้ถึงวัน CC)
+DateTime ssActiveEnd(DvBooking b) {
+  final cc = b.ccDate;
+  if (cc == null) return b.end;
+  final last = kSsCcIsFirstFreeDay ? ssAddDays(cc, -1) : cc;
+  return last.isBefore(b.end) ? last : b.end;
+}
+// CC ก่อนวันเริ่ม -> activeEnd < start = ไม่เคยมีผล`;
+
+const ACTIVE_END_EN = `/// last day the contract uses the space = min(end, cc_date − 1)
+/// [Q1] the CC date is the first free day (V1 used it through the CC date)
+DateTime ssActiveEnd(DvBooking b) {
+  final cc = b.ccDate;
+  if (cc == null) return b.end;
+  final last = kSsCcIsFirstFreeDay ? ssAddDays(cc, -1) : cc;
+  return last.isBefore(b.end) ? last : b.end;
+}
+// CC before the start -> activeEnd < start = never took effect`;
+
+const GUARD_BEFORE_TH = `// add_contrat() -> In_Contrac_V2.php
+if (value.body.toString() != 'No') {
+  // {"status":"blocked",...} ก็ผ่านเงื่อนไขนี้
+  var qser = value.body; // JSON กลายเป็นเลขสัญญา
+  ...                    // แล้วไปผูกพื้นที่ต่อด้วย qser
+}`;
+
+const GUARD_BEFORE_EN = `// add_contrat() -> In_Contrac_V2.php
+if (value.body.toString() != 'No') {
+  // {"status":"blocked",...} passes this check too
+  var qser = value.body; // the JSON becomes the contract id
+  ...                    // and areas get bound to qser
+}`;
+
+const GUARD_AFTER_TH = `final blocked = contractSaveBlockedMessage(value.body);
+if (blocked != null) throw ContractSaveBlocked(blocked);
+if (value.body.toString() != 'No') { ... }
+
+// ปุ่มบันทึก
+try {
+  await add_contrat();
+} on ContractSaveBlocked catch (e) {
+  ChaoAppLoader.hide(); // ปิดตัวโหลดก่อน แล้วค่อยแจ้ง
+  if (mounted) await showContractSaveBlockedDialog(context, e.message);
+}`;
+
+const GUARD_AFTER_EN = `final blocked = contractSaveBlockedMessage(value.body);
+if (blocked != null) throw ContractSaveBlocked(blocked);
+if (value.body.toString() != 'No') { ... }
+
+// the save button
+try {
+  await add_contrat();
+} on ContractSaveBlocked catch (e) {
+  ChaoAppLoader.hide(); // hide the loader first, then explain
+  if (mounted) await showContractSaveBlockedDialog(context, e.message);
+}`;
+
 const DEADLOCK_TH = `final _waiting = <String, Future<List<Row>>>{};
 
 Future<List<Row>> load(String zone) =>
@@ -372,44 +473,3 @@ const SWITCH_EN = `void _onStatus(AnimationStatus status) {
     _c.forward(); // fade in, 220 ms
   });
 }`;
-
-const INFLIGHT_TH = `Future<V> run(K key, Future<V> Function() start) {
-  final hit = _waiting[key];
-  if (hit != null) return hit; // ขอซ้ำระหว่างรอ = Future เดิม
-  final f = start();
-  _waiting[key] = f;
-  f.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-    // block body : ไม่คืนค่า / ลบเฉพาะถ้ายังเป็นตัวเดิม
-    if (identical(_waiting[key], f)) _waiting.remove(key);
-  });
-  return f;
-}`;
-
-const INFLIGHT_EN = `Future<V> run(K key, Future<V> Function() start) {
-  final hit = _waiting[key];
-  if (hit != null) return hit; // duplicate while waiting = same Future
-  final f = start();
-  _waiting[key] = f;
-  f.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-    // block body: returns nothing / only removes the same Future
-    if (identical(_waiting[key], f)) _waiting.remove(key);
-  });
-  return f;
-}`;
-
-const PERF_TH: [string, string][] = [
-  ["ListView.builder ×2", "สร้างเฉพาะแถวที่เห็น สูงเท่ากัน sync offset"],
-  ["200 ms", "รอหยุดพิมพ์ค่อยกรอง"],
-  ["1 คำขอ / เดือน", "เลื่อนสัปดาห์ในเดือนเดิมไม่ดึงใหม่"],
-  ["แคช 2 นาที", "+ รวมคำขอซ้ำที่ยังรออยู่"],
-  ["0 preflight", "POST แบบฟอร์มแทน JSON"],
-  ["≤ 62 วัน", "เพดานของ \"กำหนดหลายวัน\""],
-];
-const PERF_EN: [string, string][] = [
-  ["2× ListView.builder", "only visible rows, equal heights, synced offsets"],
-  ["200 ms", "filter after typing pauses"],
-  ["1 request / month", "no refetch for weeks in the same month"],
-  ["2-min cache", "+ merged in-flight duplicates"],
-  ["0 preflights", "form-encoded POST instead of JSON"],
-  ["≤ 62 days", "cap on custom ranges"],
-];

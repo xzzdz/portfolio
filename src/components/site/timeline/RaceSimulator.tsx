@@ -1,17 +1,17 @@
 "use client";
 
-// เลื่อนเดือนเร็วๆ 3 ครั้ง → คำขอ ธ.ค. / ม.ค. / ก.พ. ตอบกลับสลับลำดับ
-// เทียบตารางที่ "แสดงคำตอบล่าสุดที่มาถึง" กับตารางที่ใช้ dataKey + เลขคำขอ (ระบบจริง #202)
+// มุมมองทั้งปี : เลื่อนปีเร็วๆ 3 ครั้ง → คำขอปี 2568 / 2569 / 2570 ตอบกลับสลับลำดับ (โหลดทีละโซน ทีละปี)
+// เทียบตารางที่ "แสดงคำตอบล่าสุดที่มาถึง" กับตารางที่ใช้ dataKey + เลขคำขอ (SsViewModel)
 
 import { Check, Play, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { L, Locale } from "@/lib/i18n";
 
-const reqs: { id: number; month: L; sent: number; took: number }[] = [
-  { id: 1, month: { th: "ธ.ค.", en: "Dec" }, sent: 0, took: 2300 },
-  { id: 2, month: { th: "ม.ค.", en: "Jan" }, sent: 350, took: 550 },
-  { id: 3, month: { th: "ก.พ.", en: "Feb" }, sent: 700, took: 900 },
+const reqs: { id: number; year: L; sent: number; took: number }[] = [
+  { id: 1, year: { th: "2568", en: "2025" }, sent: 0, took: 2300 },
+  { id: 2, year: { th: "2569", en: "2026" }, sent: 350, took: 550 },
+  { id: 3, year: { th: "2570", en: "2027" }, sent: 700, took: 900 },
 ];
 const END = 2900;
 
@@ -62,7 +62,7 @@ export function RaceSimulator({ locale }: { locale: Locale }) {
   const arrived = reqs.filter((r) => r.sent + r.took <= t).sort((a, b) => a.sent + a.took - (b.sent + b.took));
   const naive = arrived.at(-1);
   const guarded = want && arrived.some((r) => r.id === want.id) ? want : undefined;
-  const m = (r?: { month: L }) => (r ? r.month[locale] : "—");
+  const m = (r?: { year: L }) => (r ? r.year[locale] : "—");
   const pct = (ms: number) => `${(ms / END) * 100}%`;
 
   return (
@@ -70,11 +70,11 @@ export function RaceSimulator({ locale }: { locale: Locale }) {
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => { setT(0); setPlaying(true); }} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13.5px] font-medium text-white transition hover:bg-ink-2">
           {t >= END ? <RotateCcw className="size-4" /> : <Play className="size-4" />}
-          {th ? "เลื่อนเดือนเร็วๆ 3 ครั้ง" : "Flip months 3× quickly"}
+          {th ? "เลื่อนปีเร็วๆ 3 ครั้ง" : "Flip years 3× quickly"}
         </button>
         <span className="font-mono text-[12px] text-mute">t = {Math.round(t)} ms</span>
         <span className="ml-auto text-[13px] text-ink-2">
-          {th ? "เดือนที่เลือกอยู่ :" : "Selected month:"} <b className="text-ink">{m(want)}</b>
+          {th ? "ปีที่เลือกอยู่ :" : "Selected year:"} <b className="text-ink">{m(want)}</b>
         </span>
       </div>
 
@@ -86,7 +86,7 @@ export function RaceSimulator({ locale }: { locale: Locale }) {
           return (
             <div key={r.id} className="grid grid-cols-[86px_1fr] items-center gap-3 sm:grid-cols-[120px_1fr]">
               <div className="text-[12.5px] text-ink-2">
-                <span className="font-mono text-mute">#{r.id}</span> {th ? "เดือน" : ""} <b>{r.month[locale]}</b>
+                <span className="font-mono text-mute">#{r.id}</span> {th ? "ปี" : ""} <b>{r.year[locale]}</b>
               </div>
               <div className="relative h-7 rounded-lg bg-paper">
                 {r.sent <= t && <div className="absolute inset-y-1.5 rounded-md bg-sapphire-200" style={{ left: pct(r.sent), width: pct(Math.min(t, r.sent + r.took) - r.sent) }} />}
@@ -122,7 +122,7 @@ function Pane({ title, want, shown, waiting, th, guarded }: { title: string; wan
         {!waiting && (
           <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-semibold", ok ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800")}>
             {ok ? <Check className="size-3.5" /> : <X className="size-3.5" />}
-            {ok ? (th ? "ตรงกับที่เลือก" : "matches") : th ? "ไม่ตรง!" : "wrong month!"}
+            {ok ? (th ? "ตรงกับที่เลือก" : "matches") : th ? "ไม่ตรง!" : "wrong year!"}
           </span>
         )}
       </div>
@@ -136,14 +136,14 @@ function Pane({ title, want, shown, waiting, th, guarded }: { title: string; wan
                 <div className="h-4 flex-1 animate-pulse rounded bg-[#F1F2F0]/70" />
               </div>
             ))}
-            <div className="pt-1 text-[11.5px] text-mute">{th ? "โครงตาราง — รอข้อมูลของเดือนที่เลือก" : "Skeleton — waiting for the selected month"}</div>
+            <div className="pt-1 text-[11.5px] text-mute">{th ? "โครงตาราง — รอข้อมูลของปีที่เลือก" : "Skeleton — waiting for the selected year"}</div>
           </div>
         ) : (
           <div>
-            <div className="text-[12px] text-mute">{th ? "ตารางกำลังแสดงข้อมูลเดือน" : "Table is showing data for"}</div>
+            <div className="text-[12px] text-mute">{th ? "ตารางกำลังแสดงข้อมูลปี" : "Table is showing data for"}</div>
             <div className={cn("text-[26px] font-semibold leading-tight", ok ? "text-ink" : "text-red-700")}>{shown}</div>
             <div className="text-[12px] text-mute">
-              {th ? "หัวตารางบอกว่าดูเดือน" : "while the header says"} <b className="text-ink-2">{want}</b>
+              {th ? "หัวตารางบอกว่าดูปี" : "while the header says"} <b className="text-ink-2">{want}</b>
             </div>
           </div>
         )}

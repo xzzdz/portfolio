@@ -1,17 +1,17 @@
 import { ArrowRight, Monitor } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { timeline } from "@/content/timeline";
+import { dailyDemoQuery, timeline } from "@/content/timeline";
 import { cn } from "@/lib/cn";
 import type { Locale } from "@/lib/i18n";
 
-/** การ์ดชวนอ่านหน้าเจาะลึก "ตารางเช่าตามช่วงเวลา" — ใช้ที่หน้าแรก (home) และท้ายเคสสตัดี้ Web Admin (case) */
+/** การ์ดชวนอ่านหน้าเจาะลึก "มุมมองวันที่" — ใช้ที่หน้าแรก (home) และท้ายเคสสตัดี้ Web Admin (case) */
 export function TimelineTeaser({ locale, variant }: { locale: Locale; variant: "home" | "case" }) {
   const th = locale === "th";
   const href = `/${locale}/projects/chaoperty-web-admin/${timeline.slug}`;
-  const demo = `/${locale}/demo/web-admin?page=area&view=timeline&zone=z-E`;
+  const demo = `/${locale}/demo/web-admin?${dailyDemoQuery}`;
   const shot = `/shots/${variant === "case" ? "webadmin-timeline-panel" : "webadmin-timeline"}${locale === "en" ? "-en" : ""}.webp`;
-  const points = ["weekdays", "race", "deadlock"].map((id) => timeline.notes.find((n) => n.id === id)!.title[locale]);
+  const points = ["mask", "overlap", "guard"].map((id) => timeline.notes.find((n) => n.id === id)!.title[locale]);
 
   return (
     <article className={cn("group grid overflow-hidden rounded-[28px] border bg-white lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]", variant === "home" ? "border-leaf-300" : "border-line")}>
@@ -38,7 +38,7 @@ export function TimelineTeaser({ locale, variant }: { locale: Locale; variant: "
           </li>
         </ul>
         <Link href={`${href}#also-shipped`} className="mt-4 inline-flex w-fit items-center gap-1.5 text-[14px] font-medium text-leaf-800 underline decoration-leaf-300 underline-offset-4 transition hover:decoration-leaf-700">
-          {th ? "+ งาน UI ในรอบเดียวกัน : แถบเมนูใหม่ · การเปลี่ยนหน้า · รายงานหลายโซน" : "+ UI work from the same release: new sidebar · page switching · multi-zone reports"}
+          {th ? "+ งาน UI ในรอบเดียวกัน : แถบเมนูใหม่ · การเปลี่ยนหน้า · รายงานหลายโซน · ยกเลิกล่วงหน้า 90 วัน" : "+ UI work from the same release: new sidebar · page switching · multi-zone reports · 90-day scheduled cancellation"}
         </Link>
         <div className="mt-auto flex flex-wrap gap-3 pt-8">
           <Link href={href} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14.5px] font-medium text-white transition hover:bg-ink-2">
