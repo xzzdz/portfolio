@@ -12,7 +12,7 @@ import { useDemoIndex } from "../../useIndex";
 import { useAdmin } from "../AdminContext";
 import { DocumentModal } from "../ui/Document";
 import { Badge, Btn, ChannelBadge, DrawerFrame, Field, InvoiceBadge, ModalFrame, StatusBadge, Tabs } from "../ui/kit";
-import { MiniCalendar } from "./timeline/TimelineDialogs";
+import { MiniCalendar } from "../ui/MiniCalendar";
 
 /** รายละเอียดล็อก (เปิดจากผังพื้นที่) */
 export function AreaDrawer({ areaId }: { areaId: string }) {

@@ -72,6 +72,8 @@ export const shopsByZone: Record<string, ShopSeed[]> = {
 export const sharedVendors: (ShopSeed & { host: number; days: number[] })[] = [
   { ...s("พวงมาลัยยายบุญ", "Grandma Boon Garlands", "บุญเรือน ดอกแก้ว", "Boonruean Dokkaew"), host: 0, days: [6, 7] },
   { ...s("ขนมโตเกียวน้องบีม", "Nong Beam Tokyo Pancakes", "บีม ใจหวาน", "Beam Jaiwan"), host: 2, days: [6, 7] },
+  // ข้อมูลเดิมที่ทำจากหน้าอื่น : ขายวันอาทิตย์ซ้อนกับร้านของเล่น (ล็อกนี้ยังไม่แชร์) = วันซ้อนที่ต้องแก้
+  { ...s("ข้าวโพดหวานลุงแดง", "Uncle Daeng Sweet Corn", "แดง ทองดี", "Daeng Thongdee"), host: 4, days: [7] },
 ];
 
 /** ผู้เช่ารายเก่าที่หมดสัญญาและย้ายออกไปแล้ว (อยู่ในประวัติของล็อก) */

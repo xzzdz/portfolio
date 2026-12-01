@@ -289,6 +289,21 @@ export interface ActivityItem {
   amount?: number;
 }
 
+/** การพิมพ์เอกสารสัญญา 1 ครั้ง (contract_print_log) — ขึ้นในประวัติของหน้าสัญญา */
+export interface PrintLog {
+  id: string;
+  contractId: string;
+  /** สัญญาเช่า / เอกสารแนบท้ายสัญญา / ใบเสนอราคา */
+  doc: L;
+  /** ต้นฉบับ / คู่ฉบับ / สำเนา */
+  copy: L;
+  at: string;
+  by: string;
+  lessor: string;
+  witness1: string;
+  witness2: string;
+}
+
 export interface DemoData {
   version: number;
   /** วันที่สร้างชุดข้อมูล — เปลี่ยนวันแล้วสร้างใหม่ให้วันที่สัมพันธ์กับวันนี้เสมอ */
@@ -312,6 +327,8 @@ export interface DemoData {
   tickets: MaintenanceTicket[];
   staff: StaffUser[];
   activity: ActivityItem[];
+  /** ประวัติการพิมพ์เอกสารสัญญา (contract_print_log) */
+  printLogs: PrintLog[];
   /** รายรับย้อนหลัง 12 เดือน (ก่อนช่วงที่มีใบเสร็จละเอียด) ใช้วาดกราฟ */
   revenueHistory: { period: string; total: number }[];
   counters: Record<string, number>;

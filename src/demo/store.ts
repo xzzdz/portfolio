@@ -9,7 +9,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { addDays, parseISODate, toISODate, toLocalISO } from "@/lib/format";
 import type { L } from "@/lib/i18n";
 import { contractNo, createSeed, DATA_VERSION, docNo } from "./data/seed";
-import type { Approval, BankTransaction, Channel, Contract, DemoData, Invoice, InvoiceItem, MaintenanceTicket, PayMethod, PaymentIntent, Receipt, StatementUpload } from "./data/types";
+import type { Approval, BankTransaction, Channel, Contract, DemoData, Invoice, InvoiceItem, MaintenanceTicket, PayMethod, PaymentIntent, Receipt, StatementUpload, PrintLog } from "./data/types";
 import { fineOf, invoiceAmount, invoiceSubtotal, isSuspiciousReading } from "./selectors";
 import { bankTxnDetail, maskAccount, scoreApproval, senderBanks, SLIP_READ_MS, slipRef } from "./verify";
 
@@ -53,8 +53,12 @@ type DemoActions = {
   createContract: (input: NewContractInput) => Contract;
   /** แชร์พื้นที่ : เปลี่ยนสัญญาทั้งสายต่อสัญญาเป็นพื้นที่แชร์ */
   shareContracts: (contractIds: string[]) => void;
+  /** บันทึกการพิมพ์เอกสารสัญญา (contract_print_log) */
+  logPrint: (log: Omit<PrintLog, "id" | "at">) => void;
   /** กำหนดวันยกเลิกสัญญาล่วงหน้า (null = ยกเลิกการแจ้ง) */
   scheduleCancel: (contractId: string, date: string | null, opts: { note?: L; staff: string }) => void;
+  /** ยกเลิกใบเสนอราคา (พื้นที่กลับเป็นว่าง) */
+  cancelQuote: (contractId: string, opts: { note: string; staff: string }) => void;
   reset: () => void;
 };
 
@@ -69,6 +73,19 @@ export type NewContractInput = {
   shop: L;
   owner: L;
   staff: string;
+  phone?: string;
+  email?: string;
+  idCard?: string;
+  type?: "person" | "company";
+  /** ค่าเช่าต่องวด (ไม่ระบุ = อัตราของพื้นที่) */
+  rate?: number;
+  deposit?: number;
+  /** ต่อสัญญา : ใช้ผู้เช่าเดิม (ไม่สร้างทะเบียนใหม่) */
+  customerId?: string;
+  /** ต่อสัญญา : สัญญาเดิมในสาย */
+  prevId?: string;
+  /** ที่อยู่ผู้เช่า (ไม่ระบุ = ค่าเริ่มต้นของเดโม่) */
+  address?: L;
 };
 
 export type DemoState = DemoData & DemoActions;
@@ -401,12 +418,13 @@ export const useDemoStore = create<DemoState>()(
         return { created: created.length, skipped };
       },
 
-      createContract: ({ areaId, kind, start, end, days, shared, shop, owner, staff }) => {
+      createContract: ({ areaId, kind, start, end, days, shared, shop, owner, staff, phone, email, idCard, type, rate, deposit, customerId: existingId, prevId, address }) => {
         const state = get();
         const area = state.areas.find((a) => a.id === areaId)!;
-        const cust = nextCounter(state.counters, "customer");
+        const existing = existingId ? state.customers.find((c) => c.id === existingId) : undefined;
+        const cust = existing ? { counters: state.counters, value: 0 } : nextCounter(state.counters, "customer");
         const seq = nextCounter(cust.counters, kind === "quote" ? "qt" : `ct-${parseISODate(start).getFullYear()}`);
-        const customerId = `c-${cust.value}`;
+        const customerId = existing?.id ?? `c-${cust.value}`;
         const contract: Contract = {
           id: `ct-n${Date.now()}`,
           no: contractNo(kind === "quote" ? "QT" : "CT", kind === "quote" ? state.today : start, seq.value),
@@ -415,29 +433,32 @@ export const useDemoStore = create<DemoState>()(
           areaIds: [areaId],
           start,
           end,
-          rate: area.rate,
+          rate: rate ?? area.rate,
           term: area.term,
-          deposit: kind === "quote" ? 0 : area.term === "monthly" ? area.rate * 2 : 1000,
+          deposit: deposit ?? (kind === "quote" ? 0 : area.term === "monthly" ? area.rate * 2 : 1000),
           days: days.length && days.length < 7 ? [...days].sort((a, b) => a - b) : undefined,
           shared: shared || undefined,
+          prevId,
         };
         set({
           counters: seq.counters,
-          customers: [
-            ...state.customers,
-            {
-              id: customerId,
-              custNo: `C${String(cust.value).padStart(4, "0")}`,
-              name: owner,
-              shop,
-              phone: "089-000-0000",
-              email: `${owner.en.split(" ")[0].toLowerCase() || "tenant"}.${cust.value}@mail.demo`,
-              idCard: "-",
-              type: "person",
-              address: { th: "อ.เมือง จ.เชียงใหม่", en: "Mueang, Chiang Mai" },
-              since: state.today,
-            },
-          ],
+          customers: existing
+            ? state.customers.map((c) => (c.id === existing.id ? { ...c, name: owner, shop, phone: phone || c.phone, email: email || c.email, idCard: idCard || c.idCard, type: type ?? c.type, address: address ?? c.address } : c))
+            : [
+                ...state.customers,
+                {
+                  id: customerId,
+                  custNo: `C${String(cust.value).padStart(4, "0")}`,
+                  name: owner,
+                  shop,
+                  phone: phone || "089-000-0000",
+                  email: email || `${owner.en.split(" ")[0].toLowerCase() || "tenant"}.${cust.value}@mail.demo`,
+                  idCard: idCard || "-",
+                  type: type ?? "person",
+                  address: address ?? { th: "อ.เมือง จ.เชียงใหม่", en: "Mueang, Chiang Mai" },
+                  since: state.today,
+                },
+              ],
           contracts: [...state.contracts, contract],
           activity: [
             {
@@ -462,6 +483,8 @@ export const useDemoStore = create<DemoState>()(
           pastContracts: s.pastContracts.map((c) => (contractIds.includes(c.id) ? { ...c, shared: true } : c)),
         })),
 
+      logPrint: (log) => set((s) => ({ printLogs: [{ ...log, id: `pl-${Date.now()}`, at: nowLocalISO() }, ...s.printLogs] })),
+
       scheduleCancel: (contractId, date, { note, staff }) =>
         set((s) => {
           const c = s.contracts.find((x) => x.id === contractId);
@@ -479,6 +502,20 @@ export const useDemoStore = create<DemoState>()(
                   ? { th: `แจ้งยกเลิกล่วงหน้า ${c.no} · ${shop.th} · มีผล ${date}`, en: `Scheduled cancellation ${c.no} · ${shop.en} · effective ${date}` }
                   : { th: `ยกเลิกการแจ้งยกเลิก ${c.no} · ${shop.th}`, en: `Withdrew cancellation ${c.no} · ${shop.en}` },
               },
+              ...s.activity,
+            ].slice(0, 30),
+          };
+        }),
+
+      cancelQuote: (contractId, { note, staff }) =>
+        set((s) => {
+          const c = s.contracts.find((x) => x.id === contractId);
+          if (!c) return {};
+          const shop = s.customers.find((x) => x.id === c.customerId)?.shop ?? { th: "", en: "" };
+          return {
+            contracts: s.contracts.filter((x) => x.id !== contractId),
+            activity: [
+              { id: `act-${Date.now()}`, at: nowLocalISO(), channel: "web" as const, actor: staff, text: { th: `ยกเลิกใบเสนอราคา ${c.no} · ${shop.th} · ${note}`, en: `Cancelled quotation ${c.no} · ${shop.en} · ${note}` } },
               ...s.activity,
             ].slice(0, 30),
           };

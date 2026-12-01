@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Zone } from "../../data/types";
 import { useAdmin } from "../AdminContext";
-import { CheckBox, useDismiss } from "./timeline/parts";
+import { CheckBox, useDismiss } from "../ui/controls";
 
 /**
  * โซนที่เลือกในหน้ารายงาน (#239) — เก็บเป็นข้อความตัวเดียวแบบระบบจริง หน้ารายงานเดิมจึงไม่ต้องเพิ่ม state

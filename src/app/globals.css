@@ -133,39 +133,7 @@
     opacity: 0;
   }
 }
-/* ตารางเช่าตามช่วงเวลา : แผงขวาเข้า = เลื่อนเร็วแล้วชะลอจนนิ่ง / ออก = ทึบช่วงแรก แล้วจางตอนพ้นจอ */
-@keyframes tl-slide-in {
-  from {
-    transform: translateX(100%);
-  }
-}
-@keyframes tl-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes tl-slide-out {
-  to {
-    transform: translateX(100%);
-  }
-}
-@keyframes tl-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes tl-swap {
-  from {
-    opacity: 0;
-    transform: translateX(3.5%);
-  }
-}
-@keyframes tl-stagger {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
+/* ป๊อปอัปเล็ก (ปฏิทิน / ช่องเลือก) และแถบโหลดของมุมมองวันที่ */
 @keyframes tl-pop {
   from {
     opacity: 0;
@@ -191,6 +159,23 @@
   from {
     opacity: 0;
     transform: translateX(-4px);
+  }
+}
+/* มุมมองรายวัน V2 : ไปอีกหน้า = เลื่อนเข้าสั้น ๆ แบบทึบ / แผง dropdown จางเข้า / skeleton */
+@keyframes ss-slide {
+  from {
+    transform: translate(var(--ss-dx, 0), var(--ss-dy, 0));
+  }
+}
+@keyframes ss-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes ss-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
 /* ภาพประกอบแถบเมนู (หน้าเจาะลึก) : ไฮไลต์เลื่อน 0 → 3 → 1 → 0 แถวละ 36px ส่วนรายการข้างในเลื่อนสวนทางเท่ากัน */

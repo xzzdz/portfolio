@@ -8,6 +8,10 @@ export type AdminPage = "home" | "area" | "tenant" | "account" | "verify" | "man
 export type ToastType = "success" | "info" | "warning" | "error";
 type Toast = { id: number; text: string; type: ToastType };
 
+/** w = กว้างสุด (px) / top = ชิดบน (เนื้อหายืดลงล่าง ปุ่มไม่ขยับหนีเมาส์) */
+export type ModalOpts = { wide?: boolean; xl?: boolean; w?: number; top?: boolean };
+type ModalState = ModalOpts & { node: ReactNode };
+
 type Ctx = {
   lang: Locale;
   setLang: (lang: Locale) => void;
@@ -23,13 +27,14 @@ type Ctx = {
   drawer: ReactNode | null;
   openDrawer: (node: ReactNode) => void;
   closeDrawer: () => void;
-  modal: { node: ReactNode; wide?: boolean; xl?: boolean } | null;
-  openModal: (node: ReactNode, opts?: { wide?: boolean; xl?: boolean }) => void;
+  modal: ModalState | null;
+  openModal: (node: ReactNode, opts?: ModalOpts) => void;
   closeModal: () => void;
+  /** หน้าต่างชั้นที่ 2 ซ้อนบน modal (เช่น หน้าต่างแชร์พื้นที่ที่เปิดจากฟอร์มสัญญาใหม่) */
+  dialog: ModalState | null;
+  openDialog: (node: ReactNode, opts?: ModalOpts) => void;
+  closeDialog: () => void;
   staff: L;
-  /** ชั้นลอยเหนือเนื้อหา (ใต้แถบบน) สำหรับแผงที่ไม่บังทั้งจอ เช่น แผงรายละเอียดของตารางเช่าตามช่วงเวลา */
-  overlay: HTMLElement | null;
-  setOverlay: (el: HTMLElement | null) => void;
   /** ค่าที่หน้าต่างๆ จำไว้ตอนออกไปหน้าอื่นแล้วกลับมา (อยู่ตลอดอายุของเดโม่ตัวนี้) */
   recall: (key: string) => unknown;
   remember: (key: string, value: unknown) => void;
@@ -52,8 +57,8 @@ export function AdminProvider({ children, initialLang, initialPage = "home", ini
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [drawer, setDrawer] = useState<ReactNode | null>(null);
-  const [modal, setModal] = useState<{ node: ReactNode; wide?: boolean; xl?: boolean } | null>(null);
-  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
+  const [modal, setModal] = useState<ModalState | null>(null);
+  const [dialog, setDialog] = useState<ModalState | null>(null);
   const memo = useRef(new Map<string, unknown>());
   const recall = useCallback((key: string) => memo.current.get(key), []);
   const remember = useCallback((key: string, value: unknown) => void memo.current.set(key, value), []);
@@ -65,6 +70,7 @@ export function AdminProvider({ children, initialLang, initialPage = "home", ini
   const go = useCallback((next: AdminPage, nextParams: Record<string, string> = {}) => {
     setDrawer(null);
     setModal(null);
+    setDialog(null);
     setPage(next);
     setParams(nextParams);
   }, []);
@@ -92,15 +98,19 @@ export function AdminProvider({ children, initialLang, initialPage = "home", ini
       openDrawer: setDrawer,
       closeDrawer: () => setDrawer(null),
       modal,
-      openModal: (node, opts) => setModal({ node, wide: opts?.wide, xl: opts?.xl }),
-      closeModal: () => setModal(null),
+      openModal: (node, opts) => setModal({ node, ...opts }),
+      closeModal: () => {
+        setModal(null);
+        setDialog(null);
+      },
+      dialog,
+      openDialog: (node, opts) => setDialog({ node, ...opts }),
+      closeDialog: () => setDialog(null),
       staff: ADMIN_STAFF,
-      overlay,
-      setOverlay,
       recall,
       remember,
     }),
-    [lang, t, d, page, params, go, sidebarOpen, toasts, toast, drawer, modal, overlay, recall, remember],
+    [lang, t, d, page, params, go, sidebarOpen, toasts, toast, drawer, modal, dialog, recall, remember],
   );
 
   return <AdminCtx.Provider value={value}>{children}</AdminCtx.Provider>;

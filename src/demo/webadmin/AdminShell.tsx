@@ -61,7 +61,7 @@ const pages: Record<AdminPage, () => React.ReactNode> = {
 };
 
 export function AdminShell() {
-  const { drawer, closeDrawer, modal, closeModal, setOverlay } = useAdmin();
+  const { drawer, closeDrawer, modal, closeModal, dialog, closeDialog } = useAdmin();
   useSlipReader();
   return (
     <div className="flex h-full flex-col bg-[#EDEFF3] font-sans text-slate-800">
@@ -73,7 +73,6 @@ export function AdminShell() {
         </main>
 
         {/* ชั้นลอยสำหรับแผงที่ไม่มีฉากหลังบัง (หน้าจอข้างใต้ยังกดต่อได้) */}
-        <div ref={setOverlay} className="pointer-events-none absolute inset-0 z-20 overflow-hidden" />
 
         {drawer && (
           <div data-admin-layer="drawer" className="absolute inset-0 z-30">
@@ -81,13 +80,20 @@ export function AdminShell() {
             <aside className="absolute inset-y-0 right-0 w-[460px] max-w-[92%] animate-[push-in_220ms_ease-out] border-l border-slate-200 bg-white shadow-2xl">{drawer}</aside>
           </div>
         )}
-        {modal && (
-          <div data-admin-layer="modal" className="absolute inset-0 z-40 grid place-items-center p-6">
-            <button type="button" aria-label="close" onClick={closeModal} className="absolute inset-0 animate-fade-in bg-slate-900/40" />
-            <div className={cn("relative flex max-h-full w-full animate-pop flex-col overflow-hidden rounded-2xl bg-white shadow-2xl", modal.xl ? "h-full max-w-[1060px]" : modal.wide ? "max-w-[920px]" : "max-w-[520px]")}>{modal.node}</div>
-          </div>
-        )}
+        {modal && <ModalLayer m={modal} onClose={closeModal} layer="modal" />}
+        {dialog && <ModalLayer m={dialog} onClose={closeDialog} layer="dialog" />}
         <Toasts />
+      </div>
+    </div>
+  );
+}
+
+function ModalLayer({ m, onClose, layer }: { m: NonNullable<ReturnType<typeof useAdmin>["modal"]>; onClose: () => void; layer: "modal" | "dialog" }) {
+  return (
+    <div data-admin-layer={layer} className={cn("absolute inset-0 grid justify-items-center p-6", layer === "dialog" ? "z-50" : "z-40", m.top ? "content-start pt-10" : "place-items-center")}>
+      <button type="button" aria-label="close" onClick={onClose} className="absolute inset-0 animate-fade-in bg-slate-900/40" />
+      <div className={cn("relative flex max-h-full w-full animate-pop flex-col overflow-hidden bg-white shadow-2xl", m.w ? "rounded-[14px]" : "rounded-2xl", m.xl ? "h-full max-w-[1060px]" : m.wide ? "max-w-[920px]" : !m.w && "max-w-[520px]")} style={m.w ? { maxWidth: m.w } : undefined}>
+        {m.node}
       </div>
     </div>
   );

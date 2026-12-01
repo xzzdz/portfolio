@@ -28,7 +28,7 @@ import type {
   Zone,
 } from "./types";
 
-export const DATA_VERSION = 5;
+export const DATA_VERSION = 6;
 
 // ─────────────────────────── ตัวช่วย ───────────────────────────
 
@@ -105,7 +105,7 @@ const zonePlans: ZonePlan[] = [
  * ล็อกที่ shared ใช้ร่วมกับผู้เช่ารายที่สองใน sharedVendors
  */
 const dailyStallPlan: { days: number[]; shared?: boolean }[] = [
-  { days: [], shared: true }, // ดอกไม้สด ขายทุกวัน + พวงมาลัยเสาร์-อาทิตย์ (เสาร์-อาทิตย์ขาย 2 ราย)
+  { days: [1, 2, 3, 4, 5], shared: true }, // ดอกไม้สด วันธรรมดา + พวงมาลัยเสาร์-อาทิตย์ (พื้นที่แชร์ คนละวัน)
   { days: [6, 7] }, // ต้นไม้มงคล เสาร์-อาทิตย์ — วันธรรมดาล็อกว่างแต่ยังเป็นพื้นที่ส่วนตัว
   { days: [1, 2, 3, 4, 5], shared: true }, // ไอศกรีมกะทิ วันธรรมดา + ขนมโตเกียวเสาร์-อาทิตย์
   { days: [3, 6] }, // น้ำปั่น พุธ + เสาร์
@@ -855,6 +855,7 @@ export function createSeed(today: string, nowMs = Date.now()): DemoData {
     customers,
     contracts,
     pastContracts,
+    printLogs: [],
     invoices,
     receipts,
     accounts,

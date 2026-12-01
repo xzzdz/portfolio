@@ -18,7 +18,7 @@ export type WebAdminDemoProps = {
   initialPage?: AdminPage;
   /** พารามิเตอร์ของหน้าแรกที่เปิด เช่น { view: "timeline", zone: "z-E" } */
   initialParams?: Record<string, string>;
-  /** อ่านหน้า/มุมมองเริ่มต้นจาก query ของ URL (?page=area&view=timeline) — ใช้กับหน้าเดโม่เต็มจอ */
+  /** อ่านหน้า/มุมมองเริ่มต้นจาก query ของ URL (?page=area&view=daily) — ใช้กับหน้าเดโม่เต็มจอ */
   fromUrl?: boolean;
   className?: string;
 };
