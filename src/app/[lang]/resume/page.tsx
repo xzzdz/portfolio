@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowUpRight, Download, Mail, MapPin, Phone } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GithubIcon } from "@/components/site/BrandIcons";
@@ -45,8 +46,10 @@ export default async function ResumePage({ params }: PageProps<"/[lang]/resume">
 
       <article className="mx-auto box-border flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white px-[15mm] py-[11mm] text-[9.6pt] leading-[1.5] text-ink shadow-[0_20px_50px_-20px_rgba(0,0,0,0.35)] print:shadow-none">
         {/* หัว */}
-        <header className="flex items-start justify-between gap-6 border-b-2 border-ink pb-[4mm]">
-          <div>
+        <header className="flex items-center gap-[5mm] border-b-2 border-ink pb-[4mm]">
+          {/* รูปถ่าย (public/profile.jpg) — กรอบแนวตั้งแบบรูปติดเรซูเม่ */}
+          <Image src="/profile.jpg" alt={profile.name[lang]} width={720} height={720} priority className="h-[27mm] w-[22.5mm] shrink-0 rounded-[2.5mm] object-cover object-[50%_35%] ring-1 ring-line" />
+          <div className="min-w-0 flex-1">
             <h1 className="text-[25pt] font-semibold leading-none tracking-tight">{profile.name[lang]}</h1>
             <div className="mt-[2mm] text-[12.5pt] font-medium text-sapphire-600">{profile.role[lang]}</div>
             <ul className="mt-[3mm] flex flex-wrap gap-x-[5mm] gap-y-[1mm] text-[9pt] text-ink-2">
