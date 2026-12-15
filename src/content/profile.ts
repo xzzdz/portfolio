@@ -16,7 +16,7 @@ export const profile = {
 
   email: "kttikon160@gmail.com",
   phone: "095-146-6990",
-  github: "https://github.com/xzzdz",
+  github: "https://github.com/Kittikorndzentric",
   /**
    * โดเมนที่ deploy จริง เช่น https://kittikorn.vercel.app — ใส่แล้ว Resume จะมี QR + ลิงก์ผลงาน
    * ระหว่างที่ยังว่าง metadata ใช้ URL production ของ Vercel ให้อัตโนมัติ (ดู src/lib/site.ts)
